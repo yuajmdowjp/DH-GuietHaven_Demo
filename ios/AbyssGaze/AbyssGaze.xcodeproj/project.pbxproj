@@ -1,0 +1,510 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		A5A2A9A1CAE76767D2537660 /* AbyssGazeApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 158528097A9FE8CC2AB0C22F /* AbyssGazeApp.swift */; };
+		B508BE3951BA739150CFD41D /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 539380A4DDB41A995648AA99 /* ContentView.swift */; };
+		8FFE1353EED959E55D250E75 /* AbyssModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0129FE1CD371E64F11903C80 /* AbyssModels.swift */; };
+		508F8AF21D1DF79F3AF87B32 /* AbyssGazeActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D63F9EF37BF2B7A68EA331B /* AbyssGazeActivityAttributes.swift */; };
+		4C315761F0B7DFC26FAA9A6F /* LocalGazeEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = BEE95ED2A0409A6A7C6F298A /* LocalGazeEngine.swift */; };
+		9FC773509ED510AE7EE02D45 /* AbyssGazeAPIClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = C21A4B8C110FEBD41AC27CFE /* AbyssGazeAPIClient.swift */; };
+		CA99BBF6585679A325672D8E /* ARKitGazeTracker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 305F3765C590D32F44C1B6D0 /* ARKitGazeTracker.swift */; };
+		DB4BA64927654428538EF165 /* EdgeYOLOPoseDecoder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B8DC8582B3A77B12F60C5F8 /* EdgeYOLOPoseDecoder.swift */; };
+		2C1384DB1F7674D78C62350B /* MotionGazeTracker.swift in Sources */ = {isa = PBXBuildFile; fileRef = EF9A1FDCBE2EFC5F972BD1B3 /* MotionGazeTracker.swift */; };
+		B4E32498353FE390CB9CDEB6 /* LiveActivityManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF192AB1C285CC04E1E8BE39 /* LiveActivityManager.swift */; };
+		EE8FBB794912A45519393CE2 /* AbyssGazeViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1DD834BE413F8EC66BF3F14 /* AbyssGazeViewModel.swift */; };
+		FA926820F082AE564C6EF82C /* AbyssEyeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7976F84B62D27FEC9B92432 /* AbyssEyeView.swift */; };
+		5CA087103CEC4FD1A6F5F510 /* AbyssGazeActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D63F9EF37BF2B7A68EA331B /* AbyssGazeActivityAttributes.swift */; };
+		4E2850C166F16C956DBC0B4D /* WidgetEyeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6184CD1CD011781007BB6423 /* WidgetEyeView.swift */; };
+		CF854D0A85CDF029D2ACEECD /* AbyssGazeStandByWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5FBAFAE791693FFD045A3E2 /* AbyssGazeStandByWidget.swift */; };
+		FA49272D31CF489D4248E361 /* AbyssGazeLiveActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 882162085D36C9976655CC61 /* AbyssGazeLiveActivity.swift */; };
+		AF450DFDFCDD55E75DE98560 /* AbyssGazeWidgetsBundle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8519602765F4286779F80184 /* AbyssGazeWidgetsBundle.swift */; };
+		AB76F78232FBF55E901734B7 /* AbyssGazeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7C77B7545E24E49FDDF229E3 /* AbyssGazeTests.swift */; };
+		B38E75E6EC910566607AEAE4 /* AbyssGazeUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7640DA8822659C1BC07C92C1 /* AbyssGazeUITests.swift */; };
+		B856E1A6E8BEA32F71219CCD /* YOLOv8nPose.mlmodelc in Resources */ = {isa = PBXBuildFile; fileRef = 1608D3540004479BCA88064F /* YOLOv8nPose.mlmodelc */; };
+		AA1122334455667788990005 /* silent_alert.caf in Resources */ = {isa = PBXBuildFile; fileRef = BB1122334455667788990005 /* silent_alert.caf */; };
+		62D362A16AF381F5F0FB5C34 /* AbyssGazeWidgetsExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = AAB5ED6B17853EBD9A1C1D7A /* AbyssGazeWidgetsExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		739A6A3F4C1C3074278D4186 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 38CD4F5DBAA6C803905B6A72 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = CE7CC5248EAE26CEB160BB32;
+			remoteInfo = AbyssGazeWidgetsExtension;
+		};
+		9C3863F7B5959045662744C5 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 38CD4F5DBAA6C803905B6A72 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 56BA874A6C70FE67EE427C3D;
+			remoteInfo = AbyssGaze;
+		};
+		00273CD248CAA5CE8DC585C4 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 38CD4F5DBAA6C803905B6A72 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 56BA874A6C70FE67EE427C3D;
+			remoteInfo = AbyssGaze;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		496AF46EC2762DDF91F78F13 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				62D362A16AF381F5F0FB5C34 /* AbyssGazeWidgetsExtension.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		3425EEB0DB7E4FCFCCE4D555 /* AbyssGaze.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = AbyssGaze.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		AAB5ED6B17853EBD9A1C1D7A /* AbyssGazeWidgetsExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = AbyssGazeWidgetsExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		CA173452F43354EFA71538F1 /* AbyssGazeTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.xctest; includeInIndex = 0; path = AbyssGazeTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		4BEA169E43C7F93D96CEBD68 /* AbyssGazeUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.xctest; includeInIndex = 0; path = AbyssGazeUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		158528097A9FE8CC2AB0C22F /* AbyssGazeApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AbyssGaze/AbyssGazeApp.swift"; sourceTree = "<group>"; };
+		539380A4DDB41A995648AA99 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AbyssGaze/ContentView.swift"; sourceTree = "<group>"; };
+		A4704EAC4B336F9FF4D3C4F8 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "AbyssGaze/Info.plist"; sourceTree = "<group>"; };
+		0D63F9EF37BF2B7A68EA331B /* AbyssGazeActivityAttributes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AbyssGaze/Models/AbyssGazeActivityAttributes.swift"; sourceTree = "<group>"; };
+		0129FE1CD371E64F11903C80 /* AbyssModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AbyssGaze/Models/AbyssModels.swift"; sourceTree = "<group>"; };
+		1608D3540004479BCA88064F /* YOLOv8nPose.mlmodelc */ = {isa = PBXFileReference; lastKnownFileType = wrapper.mlmodelc; path = "AbyssGaze/Resources/YOLOv8nPose.mlmodelc"; sourceTree = "<group>"; };
+		BB1122334455667788990005 /* silent_alert.caf */ = {isa = PBXFileReference; lastKnownFileType = file.caf; path = "AbyssGaze/Sounds/silent_alert.caf"; sourceTree = "<group>"; };
+		305F3765C590D32F44C1B6D0 /* ARKitGazeTracker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AbyssGaze/Services/ARKitGazeTracker.swift"; sourceTree = "<group>"; };
+		C21A4B8C110FEBD41AC27CFE /* AbyssGazeAPIClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AbyssGaze/Services/AbyssGazeAPIClient.swift"; sourceTree = "<group>"; };
+		1B8DC8582B3A77B12F60C5F8 /* EdgeYOLOPoseDecoder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AbyssGaze/Services/EdgeYOLOPoseDecoder.swift"; sourceTree = "<group>"; };
+		FF192AB1C285CC04E1E8BE39 /* LiveActivityManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AbyssGaze/Services/LiveActivityManager.swift"; sourceTree = "<group>"; };
+		BEE95ED2A0409A6A7C6F298A /* LocalGazeEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AbyssGaze/Services/LocalGazeEngine.swift"; sourceTree = "<group>"; };
+		EF9A1FDCBE2EFC5F972BD1B3 /* MotionGazeTracker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AbyssGaze/Services/MotionGazeTracker.swift"; sourceTree = "<group>"; };
+		F1DD834BE413F8EC66BF3F14 /* AbyssGazeViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AbyssGaze/ViewModels/AbyssGazeViewModel.swift"; sourceTree = "<group>"; };
+		D7976F84B62D27FEC9B92432 /* AbyssEyeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AbyssGaze/Views/AbyssEyeView.swift"; sourceTree = "<group>"; };
+		7C77B7545E24E49FDDF229E3 /* AbyssGazeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AbyssGazeTests/AbyssGazeTests.swift"; sourceTree = "<group>"; };
+		7640DA8822659C1BC07C92C1 /* AbyssGazeUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AbyssGazeUITests/AbyssGazeUITests.swift"; sourceTree = "<group>"; };
+		882162085D36C9976655CC61 /* AbyssGazeLiveActivity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AbyssGazeWidgets/AbyssGazeLiveActivity.swift"; sourceTree = "<group>"; };
+		A5FBAFAE791693FFD045A3E2 /* AbyssGazeStandByWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AbyssGazeWidgets/AbyssGazeStandByWidget.swift"; sourceTree = "<group>"; };
+		8519602765F4286779F80184 /* AbyssGazeWidgetsBundle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AbyssGazeWidgets/AbyssGazeWidgetsBundle.swift"; sourceTree = "<group>"; };
+		C5F27AB00B41CED468712377 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "AbyssGazeWidgets/Info.plist"; sourceTree = "<group>"; };
+		6184CD1CD011781007BB6423 /* WidgetEyeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AbyssGazeWidgets/WidgetEyeView.swift"; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		11EF39465FB5B37CF41E367D /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = ();
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		B9340614599AB78F485950C7 = {
+			isa = PBXGroup;
+			children = (
+				E7109465FF55EABEFD183AB8 /* AbyssGaze */,
+				4C9C5AD7B3D9A826019FE90E /* AbyssGazeWidgets */,
+				DC2C5BFF561D1B31E48ED86A /* AbyssGazeTests */,
+				8DB6488BC4C92EF85681BFAE /* AbyssGazeUITests */,
+				2F3A6B1E78F896718625FF06 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		E7109465FF55EABEFD183AB8 /* AbyssGaze */ = {
+			isa = PBXGroup;
+			children = (
+				158528097A9FE8CC2AB0C22F /* AbyssGazeApp.swift */,
+				539380A4DDB41A995648AA99 /* ContentView.swift */,
+				0129FE1CD371E64F11903C80 /* AbyssModels.swift */,
+				0D63F9EF37BF2B7A68EA331B /* AbyssGazeActivityAttributes.swift */,
+				BEE95ED2A0409A6A7C6F298A /* LocalGazeEngine.swift */,
+				C21A4B8C110FEBD41AC27CFE /* AbyssGazeAPIClient.swift */,
+				305F3765C590D32F44C1B6D0 /* ARKitGazeTracker.swift */,
+				1B8DC8582B3A77B12F60C5F8 /* EdgeYOLOPoseDecoder.swift */,
+				EF9A1FDCBE2EFC5F972BD1B3 /* MotionGazeTracker.swift */,
+				FF192AB1C285CC04E1E8BE39 /* LiveActivityManager.swift */,
+				F1DD834BE413F8EC66BF3F14 /* AbyssGazeViewModel.swift */,
+				D7976F84B62D27FEC9B92432 /* AbyssEyeView.swift */,
+				A4704EAC4B336F9FF4D3C4F8 /* Info.plist */,
+				1608D3540004479BCA88064F /* YOLOv8nPose.mlmodelc */,
+				BB1122334455667788990005 /* silent_alert.caf */,
+			);
+			sourceTree = "<group>";
+		};
+		4C9C5AD7B3D9A826019FE90E /* AbyssGazeWidgets */ = {
+			isa = PBXGroup;
+			children = (
+				6184CD1CD011781007BB6423 /* WidgetEyeView.swift */,
+				A5FBAFAE791693FFD045A3E2 /* AbyssGazeStandByWidget.swift */,
+				882162085D36C9976655CC61 /* AbyssGazeLiveActivity.swift */,
+				8519602765F4286779F80184 /* AbyssGazeWidgetsBundle.swift */,
+				C5F27AB00B41CED468712377 /* Info.plist */,
+			);
+			sourceTree = "<group>";
+		};
+		DC2C5BFF561D1B31E48ED86A /* AbyssGazeTests */ = {
+			isa = PBXGroup;
+			children = (
+				7C77B7545E24E49FDDF229E3 /* AbyssGazeTests.swift */,
+			);
+			sourceTree = "<group>";
+		};
+		8DB6488BC4C92EF85681BFAE /* AbyssGazeUITests */ = {
+			isa = PBXGroup;
+			children = (
+				7640DA8822659C1BC07C92C1 /* AbyssGazeUITests.swift */,
+			);
+			sourceTree = "<group>";
+		};
+		2F3A6B1E78F896718625FF06 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				3425EEB0DB7E4FCFCCE4D555 /* AbyssGaze.app */,
+				AAB5ED6B17853EBD9A1C1D7A /* AbyssGazeWidgetsExtension.appex */,
+				CA173452F43354EFA71538F1 /* AbyssGazeTests.xctest */,
+				4BEA169E43C7F93D96CEBD68 /* AbyssGazeUITests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		56BA874A6C70FE67EE427C3D /* AbyssGaze */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 5505F9AF814A7F0992DE2402 /* Build configuration list for PBXNativeTarget "AbyssGaze" */;
+			buildPhases = (
+				4821909E9BF9E73E471FEA84 /* Sources */,
+				F667297ED3AB90EAC07798D4 /* Resources */,
+				496AF46EC2762DDF91F78F13 /* Embed Foundation Extensions */,
+			);
+			buildRules = ();
+			dependencies = (51706C2E79528CC907140437);
+			name = AbyssGaze;
+			productName = AbyssGaze;
+			productReference = 3425EEB0DB7E4FCFCCE4D555 /* AbyssGaze.app */;
+			productType = "com.apple.product-type.application";
+		};
+		CE7CC5248EAE26CEB160BB32 /* AbyssGazeWidgetsExtension */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 8EB251B5FEF9F9B925BE1907 /* Build configuration list for PBXNativeTarget "AbyssGazeWidgetsExtension" */;
+			buildPhases = (
+				37A859133C5B7A49CE597D35 /* Sources */,
+				11EF39465FB5B37CF41E367D /* Frameworks */,
+			);
+			buildRules = ();
+			dependencies = ();
+			name = AbyssGazeWidgetsExtension;
+			productName = AbyssGazeWidgetsExtension;
+			productReference = AAB5ED6B17853EBD9A1C1D7A /* AbyssGazeWidgetsExtension.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		3A735C5BA3A3ECCE82E5D260 /* AbyssGazeTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = C9918441128AFBEF99B19E9D /* Build configuration list for PBXNativeTarget "AbyssGazeTests" */;
+			buildPhases = (
+				074FD20A55645783FDDD63BC /* Sources */,
+			);
+			buildRules = ();
+			dependencies = (16DDE834103EDBD3029EFC4E);
+			name = AbyssGazeTests;
+			productName = AbyssGazeTests;
+			productReference = CA173452F43354EFA71538F1 /* AbyssGazeTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		49BFD94FD56AA68348821DDB /* AbyssGazeUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 21B87CF1F142C5218F838559 /* Build configuration list for PBXNativeTarget "AbyssGazeUITests" */;
+			buildPhases = (
+				43A4BB43995D71C3E32F34FE /* Sources */,
+			);
+			buildRules = ();
+			dependencies = (168A1380B3CF972B1D309563);
+			name = AbyssGazeUITests;
+			productName = AbyssGazeUITests;
+			productReference = 4BEA169E43C7F93D96CEBD68 /* AbyssGazeUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		38CD4F5DBAA6C803905B6A72 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 2620;
+				LastUpgradeCheck = 2620;
+			};
+			buildConfigurationList = 7EF2517A8FE63F4681EC5EEA /* Build configuration list for PBXProject "AbyssGaze" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (en, Base);
+			mainGroup = B9340614599AB78F485950C7;
+			productRefGroup = 2F3A6B1E78F896718625FF06 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				56BA874A6C70FE67EE427C3D /* AbyssGaze */,
+				CE7CC5248EAE26CEB160BB32 /* AbyssGazeWidgetsExtension */,
+				3A735C5BA3A3ECCE82E5D260 /* AbyssGazeTests */,
+				49BFD94FD56AA68348821DDB /* AbyssGazeUITests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		F667297ED3AB90EAC07798D4 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B856E1A6E8BEA32F71219CCD /* YOLOv8nPose.mlmodelc in Resources */,
+				AA1122334455667788990005 /* silent_alert.caf in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		4821909E9BF9E73E471FEA84 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A5A2A9A1CAE76767D2537660 /* AbyssGazeApp.swift in Sources */,
+				B508BE3951BA739150CFD41D /* ContentView.swift in Sources */,
+				8FFE1353EED959E55D250E75 /* AbyssModels.swift in Sources */,
+				508F8AF21D1DF79F3AF87B32 /* AbyssGazeActivityAttributes.swift in Sources */,
+				4C315761F0B7DFC26FAA9A6F /* LocalGazeEngine.swift in Sources */,
+				9FC773509ED510AE7EE02D45 /* AbyssGazeAPIClient.swift in Sources */,
+				CA99BBF6585679A325672D8E /* ARKitGazeTracker.swift in Sources */,
+				DB4BA64927654428538EF165 /* EdgeYOLOPoseDecoder.swift in Sources */,
+				2C1384DB1F7674D78C62350B /* MotionGazeTracker.swift in Sources */,
+				B4E32498353FE390CB9CDEB6 /* LiveActivityManager.swift in Sources */,
+				EE8FBB794912A45519393CE2 /* AbyssGazeViewModel.swift in Sources */,
+				FA926820F082AE564C6EF82C /* AbyssEyeView.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		37A859133C5B7A49CE597D35 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				5CA087103CEC4FD1A6F5F510 /* AbyssGazeActivityAttributes.swift in Sources */,
+				4E2850C166F16C956DBC0B4D /* WidgetEyeView.swift in Sources */,
+				CF854D0A85CDF029D2ACEECD /* AbyssGazeStandByWidget.swift in Sources */,
+				FA49272D31CF489D4248E361 /* AbyssGazeLiveActivity.swift in Sources */,
+				AF450DFDFCDD55E75DE98560 /* AbyssGazeWidgetsBundle.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		074FD20A55645783FDDD63BC /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				AB76F78232FBF55E901734B7 /* AbyssGazeTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		43A4BB43995D71C3E32F34FE /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B38E75E6EC910566607AEAE4 /* AbyssGazeUITests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		51706C2E79528CC907140437 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = CE7CC5248EAE26CEB160BB32 /* AbyssGazeWidgetsExtension */;
+			targetProxy = 739A6A3F4C1C3074278D4186 /* PBXContainerItemProxy */;
+		};
+		16DDE834103EDBD3029EFC4E /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 56BA874A6C70FE67EE427C3D /* AbyssGaze */;
+			targetProxy = 9C3863F7B5959045662744C5 /* PBXContainerItemProxy */;
+		};
+		168A1380B3CF972B1D309563 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 56BA874A6C70FE67EE427C3D /* AbyssGaze */;
+			targetProxy = 00273CD248CAA5CE8DC585C4 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		969595A508627F35A110362C /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_MODULES = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				ENABLE_TESTABILITY = YES;
+			};
+			name = Debug;
+		};
+		4C95F91A6D5CD87BB5DB8FDD /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_MODULES = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				ENABLE_TESTABILITY = NO;
+			};
+			name = Release;
+		};
+		C0DD1C3E4BFC124D878FE440 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = AbyssGaze/Info.plist;
+				PRODUCT_BUNDLE_IDENTIFIER = com.abyssgaze.ios;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+			};
+			name = Debug;
+		};
+		699FCDBED06EC64C8A6B513F /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = AbyssGaze/Info.plist;
+				PRODUCT_BUNDLE_IDENTIFIER = com.abyssgaze.ios;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+			};
+			name = Release;
+		};
+		D575AB479E12FC2A0F74F307 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = AbyssGazeWidgets/Info.plist;
+				PRODUCT_BUNDLE_IDENTIFIER = com.abyssgaze.ios.widgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+			};
+			name = Debug;
+		};
+		F4E296410894D8ED26377CE5 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = AbyssGazeWidgets/Info.plist;
+				PRODUCT_BUNDLE_IDENTIFIER = com.abyssgaze.ios.widgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+			};
+			name = Release;
+		};
+		121D0F3124643A1732069FFB /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.abyssgaze.ios.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/AbyssGaze.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/AbyssGaze";
+			};
+			name = Debug;
+		};
+		8B065655E670D25FB355B8A5 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.abyssgaze.ios.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/AbyssGaze.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/AbyssGaze";
+			};
+			name = Release;
+		};
+		4BD8BBB6BCA44D782BF07C0E /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.abyssgaze.ios.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TEST_TARGET_NAME = AbyssGaze;
+			};
+			name = Debug;
+		};
+		FC5294E7D8BC38475DBC824D /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.abyssgaze.ios.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TEST_TARGET_NAME = AbyssGaze;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		7EF2517A8FE63F4681EC5EEA /* Build configuration list for PBXProject "AbyssGaze" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				969595A508627F35A110362C /* Debug */,
+				4C95F91A6D5CD87BB5DB8FDD /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		5505F9AF814A7F0992DE2402 /* Build configuration list for PBXNativeTarget "AbyssGaze" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				C0DD1C3E4BFC124D878FE440 /* Debug */,
+				699FCDBED06EC64C8A6B513F /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		8EB251B5FEF9F9B925BE1907 /* Build configuration list for PBXNativeTarget "AbyssGazeWidgetsExtension" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				D575AB479E12FC2A0F74F307 /* Debug */,
+				F4E296410894D8ED26377CE5 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		C9918441128AFBEF99B19E9D /* Build configuration list for PBXNativeTarget "AbyssGazeTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				121D0F3124643A1732069FFB /* Debug */,
+				8B065655E670D25FB355B8A5 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		21B87CF1F142C5218F838559 /* Build configuration list for PBXNativeTarget "AbyssGazeUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				4BD8BBB6BCA44D782BF07C0E /* Debug */,
+				FC5294E7D8BC38475DBC824D /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 38CD4F5DBAA6C803905B6A72 /* Project object */;
+}

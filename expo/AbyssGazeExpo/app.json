@@ -1,0 +1,40 @@
+{
+  "expo": {
+    "name": "AbyssGazeExpo",
+    "slug": "AbyssGazeExpo",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": true,
+      "infoPlist": {
+        "NSCameraUsageDescription": "AbyssGaze 需要使用前置相機進行即時臉部與視線專注度偵測。",
+        "NSMotionUsageDescription": "AbyssGaze 需要使用陀螺儀與動態感測器偵測手機拿起或大幅傾倒分心行為。"
+      }
+    },
+    "android": {
+      "permissions": [
+        "CAMERA"
+      ],
+      "adaptiveIcon": {
+        "backgroundColor": "#E6F4FE",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "plugins": [
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "AbyssGaze 需要使用前置相機進行即時臉部與視線專注度偵測。"
+        }
+      ]
+    ],
+    "web": {
+      "favicon": "./assets/favicon.png"
+    }
+  }
+}

@@ -1,0 +1,906 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AbyssGaze 深淵凝視 v1.0｜視線追蹤專注強制介入原型</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'Noto Sans TC', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #07090E;
+      color: #E5E7EB;
+      font-family: 'Inter', 'Noto Sans TC', system-ui, sans-serif;
+    }
+    .mono { font-family: 'JetBrains Mono', monospace; }
+    .abyss-vignette-focus {
+      box-shadow: inset 0 0 80px rgba(56, 189, 248, 0.08);
+    }
+    .abyss-vignette-warn {
+      box-shadow: inset 0 0 110px rgba(255, 107, 53, 0.24);
+    }
+    .abyss-vignette-alert {
+      box-shadow: inset 0 0 140px rgba(239, 68, 68, 0.42);
+      animation: pulseAlert 1.2s ease-in-out infinite;
+    }
+    @keyframes pulseAlert {
+      0%, 100% { box-shadow: inset 0 0 110px rgba(239, 68, 68, 0.30); }
+      50% { box-shadow: inset 0 0 175px rgba(239, 68, 68, 0.58); }
+    }
+    .iris-ring-spin {
+      transform-origin: center;
+      animation: spinSlow 18s linear infinite;
+    }
+    @keyframes spinSlow {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #07090E; }
+    ::-webkit-scrollbar-thumb { background: #232C3F; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #FF6B35; }
+  </style>
+</head>
+<body class="min-h-screen bg-[#07090E] text-slate-100 antialiased selection:bg-[#FF6B35]/30 selection:text-white">
+
+  <!-- Top Header -->
+  <header class="sticky top-0 z-40 border-b border-slate-800/90 bg-[#07090E]/95 backdrop-blur">
+    <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
+      <div class="flex items-center gap-3">
+        <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-[#FF6B35]/15 border border-[#FF6B35]/40 text-[#FF6B35]">
+          <i data-lucide="eye" class="h-5 w-5"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-base font-extrabold tracking-tight text-white sm:text-lg">AbyssGaze</h1>
+            <span class="rounded-md bg-[#FF6B35]/15 px-1.5 py-0.5 mono text-[11px] font-semibold text-[#FF6B35] border border-[#FF6B35]/30">深淵凝視 v1.0</span>
+          </div>
+          <p class="hidden text-xs text-slate-400 sm:block">Panopticon 圓形監獄專注力強制介入 × CV 視線追蹤 × 跨平台封鎖架構</p>
+        </div>
+      </div>
+
+      <!-- Mode Switcher -->
+      <div class="flex flex-wrap items-center gap-2">
+        <div class="flex items-center gap-1 rounded-xl bg-[#101521] p-1 border border-slate-800">
+          <button id="tabMonitor" type="button" class="flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition bg-[#FF6B35] text-white">
+            <i data-lucide="scan-eye" class="h-3.5 w-3.5"></i>
+            <span>深淵監控台</span>
+          </button>
+          <button id="tabPlatforms" type="button" class="flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition text-slate-400 hover:text-white">
+            <i data-lucide="smartphone" class="h-3.5 w-3.5"></i>
+            <span>Android / iOS 介入模擬</span>
+          </button>
+          <button id="tabApi" type="button" class="flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition text-slate-400 hover:text-white">
+            <i data-lucide="terminal" class="h-3.5 w-3.5"></i>
+            <span>FastAPI 契約</span>
+          </button>
+        </div>
+        <button id="btnAudioToggle" type="button" class="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-[#101521] px-3 py-1.5 text-xs font-semibold text-slate-300 hover:border-[#FF6B35] hover:text-white transition">
+          <i id="audioIcon" data-lucide="volume-x" class="h-3.5 w-3.5"></i>
+          <span id="audioLabel">壓迫音效：關</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm"></div>
+
+  <!-- Android SYSTEM_ALERT_WINDOW Fullscreen Overlay Modal -->
+  <div id="androidOverlay" class="hidden fixed inset-0 z-50 bg-[#05060A]/95 backdrop-blur-md flex flex-col items-center justify-center p-6 text-center">
+    <div class="max-w-md w-full rounded-3xl border border-rose-500/50 bg-[#0D111A] p-6 shadow-2xl space-y-5">
+      <div class="inline-flex items-center gap-1.5 rounded-full bg-rose-500/20 border border-rose-500/40 px-3 py-1 mono text-[11px] font-bold text-rose-400">
+        <span>ANDROID · SYSTEM_ALERT_WINDOW ACTIVE</span>
+      </div>
+      <h2 class="text-xl font-extrabold text-white">偵測到分心 App：<span id="blockedAppName" class="text-[#FF6B35]">Instagram</span></h2>
+      <p class="text-xs text-slate-400 leading-relaxed">
+        AccessibilityService 已強制攔截前台視窗。請將視線移回螢幕並<strong>持續按住下方「注視深淵」滿 5.0 秒</strong>，以解除全螢幕封鎖。
+      </p>
+
+      <!-- Mini Giant Eye in Overlay -->
+      <div class="flex justify-center py-2">
+        <div class="relative flex h-36 w-36 items-center justify-center rounded-full border-2 border-rose-500/60 bg-black shadow-[0_0_45px_rgba(239,68,68,0.45)]">
+          <svg class="absolute inset-0 h-full w-full -rotate-90" viewBox="0 0 120 120">
+            <circle cx="60" cy="60" r="54" fill="none" stroke="#1E293B" stroke-width="6"></circle>
+            <circle id="unlockProgressCircle" cx="60" cy="60" r="54" fill="none" stroke="#FF6B35" stroke-width="6" stroke-dasharray="339.29" stroke-dashoffset="339.29" stroke-linecap="round"></circle>
+          </svg>
+          <div class="h-14 w-14 rounded-full bg-gradient-to-br from-[#FF6B35] to-rose-600 flex items-center justify-center shadow-[0_0_24px_rgba(255,107,53,0.7)]">
+            <div class="h-6 w-6 rounded-full bg-black"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="mono text-sm font-bold text-white">
+        注視回歸倒數：<span id="unlockCountdown" class="text-[#FF6B35]">5.0</span> 秒
+      </div>
+
+      <button id="btnHoldGazeUnlock" type="button" class="w-full select-none rounded-2xl bg-[#FF6B35] px-5 py-3.5 text-sm font-extrabold text-white hover:bg-[#FF8559] active:scale-[0.98] transition shadow-lg">
+        👁️ 長按此處模擬「持續注視螢幕 5 秒」解鎖
+      </button>
+      <p class="text-[11px] text-slate-500">若中途放開（視線再次偏離），5 秒計時將立即歸零重算。</p>
+    </div>
+  </div>
+
+  <!-- Main Content -->
+  <main class="mx-auto max-w-7xl px-4 py-5 sm:px-6 space-y-5">
+
+    <!-- Top KPI Telemetry Strip -->
+    <section id="kpiStrip" class="grid grid-cols-2 gap-3 lg:grid-cols-4"></section>
+
+    <!-- VIEW 1: MAIN ABYSSGAZE MONITOR -->
+    <section id="viewMonitor" class="grid grid-cols-1 gap-5 lg:grid-cols-12">
+      <!-- Left: Giant Eye Stage -->
+      <div class="lg:col-span-7 flex flex-col gap-4">
+        <div id="eyeStage" class="relative overflow-hidden rounded-3xl border border-slate-800 bg-[#0B0F18] p-5 sm:p-6 abyss-vignette-focus transition-all duration-300">
+          <!-- Stage Header -->
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <div class="flex items-center gap-2">
+              <span id="stateDot" class="h-2.5 w-2.5 rounded-full bg-sky-400"></span>
+              <span id="stateTitle" class="mono text-xs font-bold tracking-wider uppercase text-sky-300">STATE: FOCUSED · 深淵靜默監視中</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <button id="btnSessionToggle" type="button" class="inline-flex items-center gap-1.5 rounded-lg bg-[#FF6B35] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#FF8559] transition">
+                <i id="sessionIcon" data-lucide="pause" class="h-3.5 w-3.5"></i>
+                <span id="sessionBtnLabel">專注計時中</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Interactive Giant Eye SVG (Tracks Mouse / Simulated Gaze) -->
+          <div id="eyeArena" class="relative mx-auto flex h-64 sm:h-72 w-full items-center justify-center cursor-crosshair select-none rounded-2xl bg-[#06080D] border border-slate-800/80 overflow-hidden">
+            <!-- Panopticon Subtle Grid -->
+            <div class="pointer-events-none absolute inset-0 opacity-20" style="background-image: radial-gradient(#334155 1px, transparent 1px); background-size: 20px 20px;"></div>
+
+            <svg id="giantEyeSvg" viewBox="0 0 420 240" class="w-full max-w-[380px] h-auto drop-shadow-[0_0_32px_rgba(255,107,53,0.18)]">
+              <defs>
+                <radialGradient id="irisGrad" cx="50%" cy="50%" r="50%">
+                  <stop id="irisStop1" offset="0%" stop-color="#38BDF8" />
+                  <stop id="irisStop2" offset="65%" stop-color="#0284C7" />
+                  <stop id="irisStop3" offset="100%" stop-color="#082F49" />
+                </radialGradient>
+                <clipPath id="eyeClip">
+                  <path id="eyeClipPath" d="M 35 120 Q 210 15 385 120 Q 210 225 35 120 Z" />
+                </clipPath>
+              </defs>
+
+              <!-- Outer HUD Ring -->
+              <circle cx="210" cy="120" r="102" fill="none" stroke="#1E293B" stroke-width="1" stroke-dasharray="4 6" class="iris-ring-spin" />
+
+              <!-- Sclera (Dark Abyss Eye White) -->
+              <path id="eyeOutline" d="M 35 120 Q 210 15 385 120 Q 210 225 35 120 Z" fill="#0F172A" stroke="#38BDF8" stroke-width="2.5" />
+
+              <!-- Iris + Pupil Group (Moves with gaze) -->
+              <g clip-path="url(#eyeClip)">
+                <g id="eyeBallGroup" transform="translate(0, 0)">
+                  <circle id="irisOuter" cx="210" cy="120" r="56" fill="url(#irisGrad)" />
+                  <circle cx="210" cy="120" r="46" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="1.5" stroke-dasharray="6 4" />
+                  <circle id="pupilCircle" cx="210" cy="120" r="24" fill="#020617" />
+                  <!-- Specular Catchlights -->
+                  <circle cx="195" cy="104" r="7" fill="rgba(255,255,255,0.85)" />
+                  <circle cx="226" cy="134" r="3" fill="rgba(255,255,255,0.45)" />
+                </g>
+              </g>
+
+              <!-- Eyelid Upper Rim Accent -->
+              <path id="eyelidAccent" d="M 35 120 Q 210 15 385 120" fill="none" stroke="#38BDF8" stroke-width="3" stroke-linecap="round" />
+            </svg>
+
+            <!-- Live Gaze HUD Coordinates -->
+            <div class="pointer-events-none absolute bottom-3 left-3 mono text-[10px] text-slate-400 bg-black/70 px-2.5 py-1 rounded-lg border border-slate-800">
+              YAW: <span id="hudYaw" class="text-slate-100">0.0°</span> · PITCH: <span id="hudPitch" class="text-slate-100">0.0°</span> · GAZE: <span id="hudGaze" class="text-sky-400">ON_SCREEN</span>
+            </div>
+            <div class="pointer-events-none absolute bottom-3 right-3 mono text-[10px] text-slate-400 bg-black/70 px-2.5 py-1 rounded-lg border border-slate-800">
+              OPPRESSION: <span id="hudOppression" class="text-[#FF6B35] font-bold">LV.0</span>
+            </div>
+          </div>
+
+          <!-- Quick Simulation Action Buttons -->
+          <div class="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
+            <button id="btnSimFocus" type="button" class="rounded-xl border border-sky-500/40 bg-sky-500/10 px-3 py-2 text-xs font-bold text-sky-300 hover:bg-sky-500/20 transition">
+              👁️ 專注直視螢幕
+            </button>
+            <button id="btnSimDrift" type="button" class="rounded-xl border border-[#FF6B35]/50 bg-[#FF6B35]/15 px-3 py-2 text-xs font-bold text-[#FF6B35] hover:bg-[#FF6B35]/25 transition">
+              👀 視線飄移分心
+            </button>
+            <button id="btnSimPhone" type="button" class="rounded-xl border border-rose-500/50 bg-rose-500/15 px-3 py-2 text-xs font-bold text-rose-400 hover:bg-rose-500/25 transition">
+              📱 低頭滑手機
+            </button>
+            <button id="btnTriggerAndroidLock" type="button" class="rounded-xl bg-rose-600 px-3 py-2 text-xs font-bold text-white hover:bg-rose-500 transition">
+              🚨 觸發全螢幕封鎖
+            </button>
+          </div>
+        </div>
+
+        <!-- CV Sensor Sliders (MediaPipe / YOLO Telemetry Simulator) -->
+        <div class="rounded-2xl border border-slate-800 bg-[#101521] p-5 space-y-3.5">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <i data-lucide="sliders-horizontal" class="h-4 w-4 text-[#FF6B35]"></i>
+              <h3 class="text-sm font-bold text-white">WebCam + MediaPipe / YOLO 姿態與視線遙測模擬器</h3>
+            </div>
+            <span class="mono text-[11px] text-slate-400">30 FPS 端側特徵點推論</span>
+          </div>
+
+          <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div class="space-y-1.5">
+              <div class="flex justify-between text-xs">
+                <span class="text-slate-300">頭部左右偏轉角（Head Yaw）</span>
+                <span id="valYaw" class="mono font-bold text-[#FF6B35]">0°</span>
+              </div>
+              <input id="sliderYaw" type="range" min="-55" max="55" value="0" class="w-full accent-[#FF6B35]" />
+              <div class="flex justify-between mono text-[10px] text-slate-500"><span>-55° 左轉</span><span>±20° 專注區</span><span>+55° 右轉</span></div>
+            </div>
+
+            <div class="space-y-1.5">
+              <div class="flex justify-between text-xs">
+                <span class="text-slate-300">頭部上下俯仰角（Head Pitch）</span>
+                <span id="valPitch" class="mono font-bold text-[#FF6B35]">0°</span>
+              </div>
+              <input id="sliderPitch" type="range" min="-45" max="30" value="0" class="w-full accent-[#FF6B35]" />
+              <div class="flex justify-between mono text-[10px] text-slate-500"><span>-45° 低頭滑手機</span><span>0° 平視</span><span>+30° 仰頭</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Oppression Engine + Focus Event Stream -->
+      <div class="lg:col-span-5 flex flex-col gap-4">
+        <!-- Panopticon Escalation Ladder -->
+        <div class="rounded-2xl border border-slate-800 bg-[#101521] p-5 space-y-3">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <i data-lucide="flame" class="h-4 w-4 text-[#FF6B35]"></i>
+              <h3 class="text-sm font-bold text-white">Panopticon 壓迫介入升級階梯</h3>
+            </div>
+            <span id="escalationBadge" class="rounded-full px-2.5 py-0.5 mono text-[11px] font-bold"></span>
+          </div>
+          <div id="escalationSteps" class="space-y-2"></div>
+        </div>
+
+        <!-- Live Event Telemetry Log -->
+        <div class="rounded-2xl border border-slate-800 bg-[#101521] p-5 flex-1 flex flex-col">
+          <div class="flex items-center justify-between mb-3">
+            <div class="flex items-center gap-2">
+              <i data-lucide="activity" class="h-4 w-4 text-[#FF6B35]"></i>
+              <h3 class="text-sm font-bold text-white">即時專注與介入事件流</h3>
+            </div>
+            <button id="btnClearLogs" type="button" class="text-[11px] text-slate-400 hover:text-white transition">清除紀錄</button>
+          </div>
+          <div id="eventLogList" class="space-y-2 overflow-y-auto max-h-[300px] pr-1"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 2: ANDROID / IOS INTERVENTION SIMULATOR -->
+    <section id="viewPlatforms" class="hidden grid grid-cols-1 gap-5 lg:grid-cols-2">
+      <!-- Android Active Interception Card -->
+      <div class="rounded-3xl border border-slate-800 bg-[#101521] p-5 space-y-4">
+        <div class="flex items-center justify-between">
+          <div>
+            <span class="rounded-md bg-emerald-500/15 px-2 py-0.5 mono text-[10px] font-bold text-emerald-400 border border-emerald-500/30">ANDROID · 主動攔截架構</span>
+            <h3 class="text-base font-bold text-white mt-1.5">AccessibilityService + SYSTEM_ALERT_WINDOW</h3>
+          </div>
+          <i data-lucide="shield-alert" class="h-6 w-6 text-[#FF6B35]"></i>
+        </div>
+        <p class="text-xs text-slate-400 leading-relaxed">
+          背景持續監聽前台 Package Name；當使用者於專注場次開啟黑名單分心 App，立即彈出最高層級全螢幕巨大眼球覆蓋層，強制執行<strong> 5 秒視線回歸解鎖</strong>。
+        </p>
+
+        <div class="rounded-2xl border border-slate-800 bg-[#080B12] p-4 space-y-3">
+          <div class="text-xs font-bold text-slate-300">模擬開啟分心 App（立即觸發主動攔截）：</div>
+          <div class="grid grid-cols-3 gap-2.5">
+            <button type="button" data-block-app="Instagram" class="rounded-xl border border-slate-700 bg-slate-900 p-3 text-center hover:border-[#FF6B35] transition">
+              <div class="text-lg">📸</div>
+              <div class="text-xs font-bold text-white mt-1">Instagram</div>
+              <div class="mono text-[10px] text-rose-400">黑名單</div>
+            </button>
+            <button type="button" data-block-app="TikTok" class="rounded-xl border border-slate-700 bg-slate-900 p-3 text-center hover:border-[#FF6B35] transition">
+              <div class="text-lg">🎵</div>
+              <div class="text-xs font-bold text-white mt-1">TikTok</div>
+              <div class="mono text-[10px] text-rose-400">黑名單</div>
+            </button>
+            <button type="button" data-block-app="YouTube Shorts" class="rounded-xl border border-slate-700 bg-slate-900 p-3 text-center hover:border-[#FF6B35] transition">
+              <div class="text-lg">▶️</div>
+              <div class="text-xs font-bold text-white mt-1">YT Shorts</div>
+              <div class="mono text-[10px] text-rose-400">黑名單</div>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- iOS Passive Trapping Card -->
+      <div class="rounded-3xl border border-slate-800 bg-[#101521] p-5 space-y-4">
+        <div class="flex items-center justify-between">
+          <div>
+            <span class="rounded-md bg-sky-500/15 px-2 py-0.5 mono text-[10px] font-bold text-sky-300 border border-sky-500/30">iOS · 被動誘捕與系統護盾</span>
+            <h3 class="text-base font-bold text-white mt-1.5">Screen Time API + Dynamic Island + ARKit</h3>
+          </div>
+          <i data-lucide="smartphone" class="h-6 w-6 text-sky-400"></i>
+        </div>
+        <p class="text-xs text-slate-400 leading-relaxed">
+          遵守 iOS 沙盒規範，透過 <span class="mono text-slate-200">FamilyControls</span> 與 <span class="mono text-slate-200">ManagedSettings</span> 套用系統級深淵護盾頁（<span class="mono text-slate-200">ShieldConfiguration</span>），並於動態島常駐微縮凝視眼，結合 ARKit Eye Tracking 感測回歸。
+        </p>
+
+        <!-- Simulated iPhone Dynamic Island + Shield UI -->
+        <div class="rounded-3xl border-2 border-slate-700 bg-[#05070B] p-4 space-y-4">
+          <!-- Dynamic Island Pill -->
+          <div class="mx-auto flex w-64 items-center justify-between rounded-full bg-black px-3.5 py-2 border border-slate-800 shadow-lg">
+            <div class="flex items-center gap-2">
+              <span id="iosIslandDot" class="h-3 w-3 rounded-full bg-[#FF6B35] shadow-[0_0_10px_#FF6B35]"></span>
+              <span class="mono text-[10px] font-bold text-white">AbyssGaze</span>
+            </div>
+            <span id="iosIslandStatus" class="mono text-[10px] font-bold text-[#FF6B35]">SHIELD ARMED</span>
+          </div>
+
+          <!-- Shield Screen -->
+          <div id="iosShieldBox" class="rounded-2xl border border-slate-800 bg-[#0D1320] p-4 text-center space-y-2.5">
+            <div class="text-xs font-bold text-white">Screen Time ShieldConfiguration 狀態</div>
+            <div id="iosShieldDesc" class="text-[11px] text-slate-400">
+              點擊下方開關以模擬透過 ManagedSettingsStore 對社群娛樂類別套用深淵護盾。
+            </div>
+            <div class="flex justify-center gap-2 pt-1">
+              <button id="btnToggleIosShield" type="button" class="rounded-xl bg-[#FF6B35] px-4 py-2 text-xs font-bold text-white hover:bg-[#FF8559] transition">
+                🛡️ 啟用 iOS 深淵護盾（Shield）
+              </button>
+              <button id="btnIosArkitScan" type="button" class="rounded-xl border border-sky-500/40 bg-sky-500/15 px-3.5 py-2 text-xs font-bold text-sky-300 hover:bg-sky-500/25 transition">
+                ARKit 視線校準
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 3: FASTAPI CONTRACT INSPECTOR -->
+    <section id="viewApi" class="hidden space-y-4">
+      <div class="rounded-2xl border border-slate-800 bg-[#101521] p-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <div>
+            <h3 class="text-sm font-bold text-white">AbyssGaze FastAPI 後端 API 契約檢視器</h3>
+            <p class="text-xs text-slate-400 mt-0.5">預覽畫面以瀏覽器端模擬引擎運作；以下 JSON 結構與隨附 FastAPI 後端專案骨架完全一致。</p>
+          </div>
+          <button id="btnCopyApi" type="button" class="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-semibold text-slate-200 hover:border-[#FF6B35] hover:text-white transition">
+            <i data-lucide="copy" class="h-3.5 w-3.5"></i>
+            <span>複製 JSON</span>
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 gap-4 lg:grid-cols-12">
+          <div id="apiList" class="lg:col-span-4 space-y-2"></div>
+          <div class="lg:col-span-8 rounded-xl border border-slate-800 bg-[#06080D] p-4 overflow-x-auto">
+            <div id="apiHeader" class="mono text-xs font-bold text-[#FF6B35] mb-2 pb-2 border-b border-slate-800"></div>
+            <pre id="apiPre" class="mono text-[11px] leading-relaxed text-slate-300 whitespace-pre-wrap"></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // =========================================================================
+    // AbyssGaze State & Simulation Engine
+    // =========================================================================
+    const state = {
+      tab: 'monitor', // 'monitor' | 'platforms' | 'api'
+      running: true,
+      audioEnabled: false,
+      yaw: 0,
+      pitch: 0,
+      gazeStatus: 'FOCUSED', // 'FOCUSED' | 'DRIFTING' | 'DISTRACTED'
+      focusScore: 96,
+      focusedSeconds: 184,
+      distractionCount: 0,
+      oppressionLevel: 0, // 0, 1, 2, 3
+      iosShieldActive: false,
+      selectedEndpoint: 'telemetry',
+      unlockTimer: null,
+      unlockProgress: 0, // 0 to 5.0 seconds
+      audioCtx: null,
+      logs: [
+        { ts: '18:15:02', level: 'info', msg: 'AbyssGaze 專注場次 #AG-2026-01 已啟動（MediaPipe FaceMesh 模擬串流已連線）。' }
+      ]
+    };
+
+    const API_ENDPOINTS = [
+      { id: 'start', method: 'POST', path: '/api/v1/sessions/start', desc: '啟動新專注場次與平台政策' },
+      { id: 'telemetry', method: 'POST', path: '/api/v1/telemetry/gaze', desc: '上報 MediaPipe/YOLO 姿態與視線數據' },
+      { id: 'unlock', method: 'POST', path: '/api/v1/intervention/unlock', desc: '驗證 5 秒注視回歸並解除封鎖' },
+      { id: 'summary', method: 'GET', path: '/api/v1/sessions/{id}/summary', desc: '取得專注率與圓形監獄壓迫統計' },
+    ];
+
+    function nowStr() {
+      return new Date().toTimeString().slice(0, 8);
+    }
+
+    function addLog(msg, level = 'info') {
+      state.logs.unshift({ ts: nowStr(), level, msg });
+      if (state.logs.length > 30) state.logs.pop();
+    }
+
+    function showToast(msg, type = 'info') {
+      const box = document.getElementById('toastContainer');
+      const el = document.createElement('div');
+      const cls = {
+        success: 'border-emerald-500/50 bg-emerald-950/95 text-emerald-200',
+        warn: 'border-[#FF6B35]/60 bg-[#23140E]/95 text-orange-200',
+        error: 'border-rose-500/60 bg-rose-950/95 text-rose-200',
+        info: 'border-slate-700 bg-[#101521]/95 text-slate-100'
+      }[type] || 'border-slate-700 bg-slate-900 text-slate-100';
+      el.className = `rounded-xl border px-3.5 py-2.5 text-xs font-medium shadow-xl backdrop-blur transition ${cls}`;
+      el.textContent = msg;
+      box.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        setTimeout(() => el.remove(), 250);
+      }, 2800);
+    }
+
+    function playPulseTone(freq = 120, duration = 0.16) {
+      if (!state.audioEnabled) return;
+      try {
+        if (!state.audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          state.audioCtx = new AC();
+        }
+        const ctx = state.audioCtx;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(freq, ctx.currentTime);
+        gain.gain.setValueAtTime(0.06, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + duration);
+      } catch (e) {
+        // Ignore audio context restriction
+      }
+    }
+
+    function evaluateGazeState() {
+      const absYaw = Math.abs(state.yaw);
+      const pitch = state.pitch;
+      const prev = state.gazeStatus;
+
+      if (absYaw > 32 || pitch < -22) {
+        state.gazeStatus = 'DISTRACTED';
+        state.oppressionLevel = 3;
+        state.focusScore = Math.max(12, Math.round(100 - absYaw * 1.4 - Math.abs(pitch) * 1.6));
+      } else if (absYaw > 18 || pitch < -12 || pitch > 18) {
+        state.gazeStatus = 'DRIFTING';
+        state.oppressionLevel = 1;
+        state.focusScore = Math.max(45, Math.round(100 - absYaw * 1.1 - Math.abs(pitch) * 1.2));
+      } else {
+        state.gazeStatus = 'FOCUSED';
+        state.oppressionLevel = 0;
+        state.focusScore = Math.min(100, Math.round(100 - absYaw * 0.4 - Math.abs(pitch) * 0.4));
+      }
+
+      if (prev !== state.gazeStatus) {
+        if (state.gazeStatus === 'DISTRACTED') {
+          state.distractionCount += 1;
+          addLog(`🚨 偵測到嚴重分心（Yaw ${state.yaw}° / Pitch ${state.pitch}°），深淵之眼切換警示紅並升級至 LV.3 壓迫！`, 'error');
+          playPulseTone(95, 0.25);
+        } else if (state.gazeStatus === 'DRIFTING') {
+          addLog(`⚠️ 視線飄移警告（Yaw ${state.yaw}° / Pitch ${state.pitch}°），虹膜轉為霓虹橘 #FF6B35。`, 'warn');
+          playPulseTone(165, 0.14);
+        } else {
+          addLog('✅ 視線已回歸專注區，深淵之眼恢復靜默監視。', 'success');
+        }
+      }
+    }
+
+    function updateEyeVisual(dxNorm = null, dyNorm = null) {
+      const gx = dxNorm !== null ? dxNorm : (state.yaw / 55);
+      const gy = dyNorm !== null ? dyNorm : (-state.pitch / 45);
+      const tx = Math.max(-44, Math.min(44, gx * 44));
+      const ty = Math.max(-24, Math.min(24, gy * 24));
+      document.getElementById('eyeBallGroup').setAttribute('transform', `translate(${tx.toFixed(1)}, ${ty.toFixed(1)})`);
+
+      const stage = document.getElementById('eyeStage');
+      const stop1 = document.getElementById('irisStop1');
+      const stop2 = document.getElementById('irisStop2');
+      const stop3 = document.getElementById('irisStop3');
+      const outline = document.getElementById('eyeOutline');
+      const accent = document.getElementById('eyelidAccent');
+      const pupil = document.getElementById('pupilCircle');
+      const dot = document.getElementById('stateDot');
+      const title = document.getElementById('stateTitle');
+      const hudGaze = document.getElementById('hudGaze');
+
+      if (state.gazeStatus === 'DISTRACTED') {
+        stage.className = 'relative overflow-hidden rounded-3xl border border-rose-500/60 bg-[#0B0F18] p-5 sm:p-6 abyss-vignette-alert transition-all duration-300';
+        stop1.setAttribute('stop-color', '#FB7185');
+        stop2.setAttribute('stop-color', '#EF4444');
+        stop3.setAttribute('stop-color', '#450A0A');
+        outline.setAttribute('stroke', '#EF4444');
+        accent.setAttribute('stroke', '#EF4444');
+        pupil.setAttribute('r', '15');
+        dot.className = 'h-2.5 w-2.5 rounded-full bg-rose-500 animate-ping';
+        title.className = 'mono text-xs font-bold tracking-wider uppercase text-rose-400';
+        title.textContent = 'STATE: DISTRACTED · 嚴重分心！準備強制攔截';
+        hudGaze.className = 'text-rose-400 font-bold';
+        hudGaze.textContent = 'OFF_SCREEN_ALERT';
+      } else if (state.gazeStatus === 'DRIFTING') {
+        stage.className = 'relative overflow-hidden rounded-3xl border border-[#FF6B35]/60 bg-[#0B0F18] p-5 sm:p-6 abyss-vignette-warn transition-all duration-300';
+        stop1.setAttribute('stop-color', '#FDBA74');
+        stop2.setAttribute('stop-color', '#FF6B35');
+        stop3.setAttribute('stop-color', '#431407');
+        outline.setAttribute('stroke', '#FF6B35');
+        accent.setAttribute('stroke', '#FF6B35');
+        pupil.setAttribute('r', '20');
+        dot.className = 'h-2.5 w-2.5 rounded-full bg-[#FF6B35]';
+        title.className = 'mono text-xs font-bold tracking-wider uppercase text-[#FF6B35]';
+        title.textContent = 'STATE: DRIFTING · 視線偏離警告';
+        hudGaze.className = 'text-[#FF6B35] font-bold';
+        hudGaze.textContent = 'PERIPHERAL_DRIFT';
+      } else {
+        stage.className = 'relative overflow-hidden rounded-3xl border border-slate-800 bg-[#0B0F18] p-5 sm:p-6 abyss-vignette-focus transition-all duration-300';
+        stop1.setAttribute('stop-color', '#38BDF8');
+        stop2.setAttribute('stop-color', '#0284C7');
+        stop3.setAttribute('stop-color', '#082F49');
+        outline.setAttribute('stroke', '#38BDF8');
+        accent.setAttribute('stroke', '#38BDF8');
+        pupil.setAttribute('r', '25');
+        dot.className = 'h-2.5 w-2.5 rounded-full bg-sky-400';
+        title.className = 'mono text-xs font-bold tracking-wider uppercase text-sky-300';
+        title.textContent = 'STATE: FOCUSED · 深淵靜默監視中';
+        hudGaze.className = 'text-sky-400 font-bold';
+        hudGaze.textContent = 'ON_SCREEN';
+      }
+
+      document.getElementById('hudYaw').textContent = `${state.yaw.toFixed(1)}°`;
+      document.getElementById('hudPitch').textContent = `${state.pitch.toFixed(1)}°`;
+      document.getElementById('hudOppression').textContent = `LV.${state.oppressionLevel}`;
+      document.getElementById('valYaw').textContent = `${state.yaw}°`;
+      document.getElementById('valPitch').textContent = `${state.pitch}°`;
+      document.getElementById('sliderYaw').value = state.yaw;
+      document.getElementById('sliderPitch').value = state.pitch;
+    }
+
+    function fmtMMSS(sec) {
+      const m = String(Math.floor(sec / 60)).padStart(2, '0');
+      const s = String(sec % 60).padStart(2, '0');
+      return `${m}:${s}`;
+    }
+
+    function renderKPIs() {
+      const scoreColor = state.focusScore >= 80 ? 'text-sky-400' : state.focusScore >= 55 ? 'text-[#FF6B35]' : 'text-rose-400';
+      const items = [
+        { label: '即時專注度評分 (Focus Score)', value: `${state.focusScore} / 100`, sub: '由 Yaw / Pitch / Gaze 綜合計算', cls: scoreColor },
+        { label: '累積有效專注時間', value: fmtMMSS(state.focusedSeconds), sub: state.running ? '計時器即時累加中' : '已暫停計時', cls: 'text-white' },
+        { label: '分心攔截觸發次數', value: `${state.distractionCount} 次`, sub: 'Android Overlay / iOS Shield', cls: state.distractionCount > 0 ? 'text-[#FF6B35]' : 'text-emerald-400' },
+        { label: '跨平台介入護盾狀態', value: state.iosShieldActive ? 'ARMED (iOS)' : 'ACTIVE (ALL)', sub: '5 秒視線回歸強制解鎖規則', cls: 'text-emerald-400' },
+      ];
+      document.getElementById('kpiStrip').innerHTML = items.map(k => `
+        <div class="rounded-2xl border border-slate-800 bg-[#101521] p-4">
+          <div class="text-[11px] font-medium text-slate-400">${k.label}</div>
+          <div class="mono text-lg font-bold mt-1 ${k.cls}">${k.value}</div>
+          <div class="text-[11px] text-slate-500 mt-1">${k.sub}</div>
+        </div>
+      `).join('');
+    }
+
+    function renderEscalation() {
+      const badge = document.getElementById('escalationBadge');
+      badge.textContent = `LV.${state.oppressionLevel}`;
+      badge.className = `rounded-full px-2.5 py-0.5 mono text-[11px] font-bold ${
+        state.oppressionLevel === 3 ? 'bg-rose-500/20 text-rose-400 border border-rose-500/40'
+        : state.oppressionLevel === 1 ? 'bg-[#FF6B35]/20 text-[#FF6B35] border border-[#FF6B35]/40'
+        : 'bg-sky-500/15 text-sky-300 border border-sky-500/30'
+      }`;
+
+      const steps = [
+        { lv: 0, title: 'LV.0｜靜默監視（Panopticon Presence）', desc: '深淵之眼柔和追蹤視線，建立「被看見」的輕微心理約束。' },
+        { lv: 1, title: 'LV.1｜霓虹橘警覺（#FF6B35 Gaze Drift）', desc: '頭部偏轉 > 18° 或低頭 > 12°；虹膜轉橘、瞳孔微縮並發送視覺邊框警示。' },
+        { lv: 3, title: 'LV.3｜血紅封鎖（Full Intervention + 5s Unlock）', desc: '低頭滑手機或開啟黑名單 App；啟動 Android 全螢幕覆蓋層或 iOS Shield，強制注視 5 秒才解鎖。' },
+      ];
+
+      document.getElementById('escalationSteps').innerHTML = steps.map(st => {
+        const active = state.oppressionLevel === st.lv;
+        const borderCls = active
+          ? (st.lv === 3 ? 'border-rose-500/60 bg-rose-950/30' : st.lv === 1 ? 'border-[#FF6B35]/60 bg-[#FF6B35]/10' : 'border-sky-500/50 bg-sky-500/10')
+          : 'border-slate-800 bg-[#080B12] opacity-60';
+        return `
+          <div class="rounded-xl border p-3 transition ${borderCls}">
+            <div class="text-xs font-bold text-white">${st.title}</div>
+            <div class="text-[11px] text-slate-400 mt-0.5 leading-relaxed">${st.desc}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderLogs() {
+      document.getElementById('eventLogList').innerHTML = state.logs.map(l => {
+        const c = l.level === 'error' ? 'border-rose-500/40 bg-rose-950/25 text-rose-200'
+          : l.level === 'warn' ? 'border-[#FF6B35]/40 bg-[#FF6B35]/10 text-orange-200'
+          : l.level === 'success' ? 'border-emerald-500/30 bg-emerald-950/20 text-emerald-200'
+          : 'border-slate-800 bg-[#080B12] text-slate-300';
+        return `
+          <div class="rounded-xl border px-3 py-2 text-xs ${c}">
+            <span class="mono text-[10px] opacity-70 mr-2">[${l.ts}]</span>${l.msg}
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderTabs() {
+      const map = {
+        monitor: document.getElementById('tabMonitor'),
+        platforms: document.getElementById('tabPlatforms'),
+        api: document.getElementById('tabApi'),
+      };
+      Object.entries(map).forEach(([k, btn]) => {
+        btn.className = state.tab === k
+          ? 'flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition bg-[#FF6B35] text-white'
+          : 'flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition text-slate-400 hover:text-white';
+      });
+      document.getElementById('viewMonitor').classList.toggle('hidden', state.tab !== 'monitor');
+      document.getElementById('viewPlatforms').classList.toggle('hidden', state.tab !== 'platforms');
+      document.getElementById('viewApi').classList.toggle('hidden', state.tab !== 'api');
+    }
+
+    function renderApiPanel() {
+      const list = document.getElementById('apiList');
+      list.innerHTML = API_ENDPOINTS.map(ep => {
+        const active = ep.id === state.selectedEndpoint;
+        return `
+          <button type="button" data-ep="${ep.id}" class="w-full text-left rounded-xl border p-3 transition ${
+            active ? 'border-[#FF6B35] bg-[#161E2E]' : 'border-slate-800 bg-[#080B12] hover:border-slate-600'
+          }">
+            <div class="flex items-center gap-2 mono text-[11px]">
+              <span class="rounded bg-[#FF6B35]/20 px-1.5 py-0.5 font-bold text-[#FF6B35]">${ep.method}</span>
+              <span class="text-slate-200 truncate">${ep.path}</span>
+            </div>
+            <div class="text-[11px] text-slate-400 mt-1">${ep.desc}</div>
+          </button>
+        `;
+      }).join('');
+
+      list.querySelectorAll('button[data-ep]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.selectedEndpoint = btn.dataset.ep;
+          renderApiPanel();
+        });
+      });
+
+      const payloads = {
+        start: {
+          endpoint: 'POST /api/v1/sessions/start',
+          request: { user_id: 'stu_ncnu_01', platform: 'ANDROID', target_minutes: 45, blocked_apps: ['com.instagram.android', 'com.zhiliaoapp.musically'] },
+          response: { session_id: 'AG-2026-01', status: 'ACTIVE', unlock_gaze_seconds: 5.0 }
+        },
+        telemetry: {
+          endpoint: 'POST /api/v1/telemetry/gaze',
+          request: { session_id: 'AG-2026-01', platform: 'ANDROID', yaw_deg: state.yaw, pitch_deg: state.pitch, foreground_app: state.gazeStatus === 'DISTRACTED' ? 'com.instagram.android' : 'com.notion.id' },
+          response: {
+            gaze_state: state.gazeStatus,
+            focus_score: state.focusScore,
+            oppression_level: state.oppressionLevel,
+            intervention: state.gazeStatus === 'DISTRACTED'
+              ? { action: 'ANDROID_SYSTEM_ALERT_WINDOW', accent_hex: '#EF4444', required_gaze_return_sec: 5.0 }
+              : { action: 'NONE', accent_hex: state.gazeStatus === 'DRIFTING' ? '#FF6B35' : '#38BDF8', required_gaze_return_sec: 0 }
+          }
+        },
+        unlock: {
+          endpoint: 'POST /api/v1/intervention/unlock',
+          request: { session_id: 'AG-2026-01', sustained_gaze_seconds: 5.0, arkit_or_mediapipe_verified: true },
+          response: { unlocked: true, message: '已連續注視螢幕滿 5.0 秒，解除全螢幕封鎖。' }
+        },
+        summary: {
+          endpoint: 'GET /api/v1/sessions/AG-2026-01/summary',
+          request: {},
+          response: { session_id: 'AG-2026-01', focused_seconds: state.focusedSeconds, distraction_count: state.distractionCount, current_focus_score: state.focusScore }
+        }
+      };
+
+      const cur = payloads[state.selectedEndpoint];
+      document.getElementById('apiHeader').textContent = cur.endpoint;
+      document.getElementById('apiPre').textContent = JSON.stringify({ request: cur.request, response: cur.response }, null, 2);
+    }
+
+    function renderAll() {
+      renderTabs();
+      updateEyeVisual();
+      renderKPIs();
+      renderEscalation();
+      renderLogs();
+      renderApiPanel();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    // =========================================================================
+    // Android Overlay 5-Second Hold-to-Unlock Logic
+    // =========================================================================
+    function openAndroidLock(appName) {
+      document.getElementById('blockedAppName').textContent = appName;
+      document.getElementById('androidOverlay').classList.remove('hidden');
+      state.unlockProgress = 0;
+      updateUnlockRing();
+      state.distractionCount += 1;
+      addLog(`🚨 Android AccessibilityService 攔截分心 App「${appName}」，啟動 SYSTEM_ALERT_WINDOW 全螢幕封鎖！`, 'error');
+      playPulseTone(90, 0.3);
+      renderAll();
+    }
+
+    function updateUnlockRing() {
+      const circ = 339.29;
+      const ratio = Math.min(1, state.unlockProgress / 5.0);
+      document.getElementById('unlockProgressCircle').setAttribute('stroke-dashoffset', (circ * (1 - ratio)).toFixed(2));
+      document.getElementById('unlockCountdown').textContent = Math.max(0, 5.0 - state.unlockProgress).toFixed(1);
+    }
+
+    function startUnlockHold() {
+      if (state.unlockTimer) clearInterval(state.unlockTimer);
+      state.unlockTimer = setInterval(() => {
+        state.unlockProgress += 0.1;
+        updateUnlockRing();
+        if (state.unlockProgress >= 5.0) {
+          clearInterval(state.unlockTimer);
+          state.unlockTimer = null;
+          document.getElementById('androidOverlay').classList.add('hidden');
+          state.yaw = 0;
+          state.pitch = 0;
+          evaluateGazeState();
+          addLog('✅ 連續注視螢幕滿 5.0 秒，已解除 Android SYSTEM_ALERT_WINDOW 封鎖。', 'success');
+          showToast('視線回歸滿 5 秒，已解除深淵封鎖！', 'success');
+          renderAll();
+        }
+      }, 100);
+    }
+
+    function cancelUnlockHold() {
+      if (state.unlockTimer) {
+        clearInterval(state.unlockTimer);
+        state.unlockTimer = null;
+        if (state.unlockProgress < 5.0 && !document.getElementById('androidOverlay').classList.contains('hidden')) {
+          state.unlockProgress = 0;
+          updateUnlockRing();
+          showToast('視線中斷！5 秒回歸倒數已歸零重算。', 'warn');
+        }
+      }
+    }
+
+    // =========================================================================
+    // Event Listeners
+    // =========================================================================
+    document.getElementById('tabMonitor').addEventListener('click', () => { state.tab = 'monitor'; renderAll(); });
+    document.getElementById('tabPlatforms').addEventListener('click', () => { state.tab = 'platforms'; renderAll(); });
+    document.getElementById('tabApi').addEventListener('click', () => { state.tab = 'api'; renderAll(); });
+
+    document.getElementById('btnAudioToggle').addEventListener('click', () => {
+      state.audioEnabled = !state.audioEnabled;
+      document.getElementById('audioLabel').textContent = state.audioEnabled ? '壓迫音效：開' : '壓迫音效：關';
+      document.getElementById('audioIcon').setAttribute('data-lucide', state.audioEnabled ? 'volume-2' : 'volume-x');
+      if (state.audioEnabled) playPulseTone(180, 0.12);
+      if (window.lucide) lucide.createIcons();
+    });
+
+    document.getElementById('btnSessionToggle').addEventListener('click', () => {
+      state.running = !state.running;
+      document.getElementById('sessionBtnLabel').textContent = state.running ? '專注計時中' : '已暫停';
+      document.getElementById('sessionIcon').setAttribute('data-lucide', state.running ? 'pause' : 'play');
+      renderKPIs();
+      if (window.lucide) lucide.createIcons();
+    });
+
+    // Eye mouse tracking inside arena
+    document.getElementById('eyeArena').addEventListener('mousemove', (e) => {
+      const rect = e.currentTarget.getBoundingClientRect();
+      const nx = ((e.clientX - rect.left) / rect.width - 0.5) * 2;
+      const ny = ((e.clientY - rect.top) / rect.height - 0.5) * 2;
+      updateEyeVisual(nx, ny);
+    });
+
+    document.getElementById('sliderYaw').addEventListener('input', (e) => {
+      state.yaw = Number(e.target.value);
+      evaluateGazeState();
+      renderAll();
+    });
+
+    document.getElementById('sliderPitch').addEventListener('input', (e) => {
+      state.pitch = Number(e.target.value);
+      evaluateGazeState();
+      renderAll();
+    });
+
+    document.getElementById('btnSimFocus').addEventListener('click', () => {
+      state.yaw = 0; state.pitch = 0;
+      evaluateGazeState(); renderAll();
+      showToast('已恢復專注直視螢幕', 'success');
+    });
+
+    document.getElementById('btnSimDrift').addEventListener('click', () => {
+      state.yaw = 26; state.pitch = -8;
+      evaluateGazeState(); renderAll();
+      showToast('模擬視線飄移：觸發霓虹橘警告', 'warn');
+    });
+
+    document.getElementById('btnSimPhone').addEventListener('click', () => {
+      state.yaw = 8; state.pitch = -34;
+      evaluateGazeState(); renderAll();
+      showToast('模擬低頭滑手機：觸發血紅壓迫警戒！', 'error');
+    });
+
+    document.getElementById('btnTriggerAndroidLock').addEventListener('click', () => openAndroidLock('Instagram'));
+
+    document.querySelectorAll('button[data-block-app]').forEach(btn => {
+      btn.addEventListener('click', () => openAndroidLock(btn.dataset.blockApp));
+    });
+
+    const holdBtn = document.getElementById('btnHoldGazeUnlock');
+    holdBtn.addEventListener('mousedown', startUnlockHold);
+    holdBtn.addEventListener('touchstart', (e) => { e.preventDefault(); startUnlockHold(); });
+    window.addEventListener('mouseup', cancelUnlockHold);
+    window.addEventListener('touchend', cancelUnlockHold);
+
+    document.getElementById('btnToggleIosShield').addEventListener('click', () => {
+      state.iosShieldActive = !state.iosShieldActive;
+      const btn = document.getElementById('btnToggleIosShield');
+      const status = document.getElementById('iosIslandStatus');
+      const desc = document.getElementById('iosShieldDesc');
+      if (state.iosShieldActive) {
+        btn.textContent = '🔓 解除 iOS 深淵護盾';
+        status.textContent = 'SHIELD LOCKED';
+        desc.textContent = '✅ ManagedSettingsStore 已套用 ShieldConfiguration，社群與影音 App 已被深淵護盾鎖定。';
+        addLog('🛡️ iOS Screen Time API 已啟用深淵護盾，Dynamic Island 同步顯示監視狀態。', 'warn');
+        showToast('iOS Screen Time 深淵護盾已啟用！', 'warn');
+      } else {
+        btn.textContent = '🛡️ 啟用 iOS 深淵護盾（Shield）';
+        status.textContent = 'SHIELD ARMED';
+        desc.textContent = '已解除護盾限制，Dynamic Island 維持輕量專注計時。';
+        addLog('🔓 已解除 iOS Screen Time 護盾。', 'info');
+      }
+      renderKPIs();
+      renderLogs();
+    });
+
+    document.getElementById('btnIosArkitScan').addEventListener('click', () => {
+      addLog('👁️ iOS ARKit Eye Tracking 完成 60Hz 瞳孔校準，回歸判定誤差 < 1.2°。', 'success');
+      showToast('ARKit Eye Tracking 校準完成！', 'success');
+      renderLogs();
+    });
+
+    document.getElementById('btnClearLogs').addEventListener('click', () => {
+      state.logs = [];
+      renderLogs();
+    });
+
+    document.getElementById('btnCopyApi').addEventListener('click', () => {
+      const txt = document.getElementById('apiPre').textContent;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).then(() => showToast('已複製 FastAPI JSON 契約！', 'success')).catch(() => {});
+      }
+    });
+
+    // Focus timer loop (1s)
+    setInterval(() => {
+      if (state.running && state.gazeStatus === 'FOCUSED') {
+        state.focusedSeconds += 1;
+        renderKPIs();
+      }
+    }, 1000);
+
+    // Init
+    evaluateGazeState();
+    renderAll();
+  </script>
+</body>
+</html>

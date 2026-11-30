@@ -1,0 +1,31 @@
+# Local planning docs & concept mockups (kept local only per user request)
+/docs/
+
+# Dependencies & JS / Expo caches
+node_modules/
+.expo/
+dist/
+web-build/
+expo-env.d.ts
+npm-debug.*
+yarn-debug.*
+yarn-error.*
+*.tsbuildinfo
+
+# Python / FastAPI caches
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+
+# Xcode / iOS build artifacts
+DerivedData/
+build/
+xcuserdata/
+*.xcuserstate
+*.ipa
+
+# OS / archive noise
+.DS_Store
+*.zip

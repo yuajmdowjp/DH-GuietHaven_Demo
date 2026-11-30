@@ -1,0 +1,92 @@
+[
+  {
+    "shortDescription" : "Ultralytics YOLOv8n-pose model trained on \/usr\/src\/app\/ultralytics\/datasets\/coco-pose.yaml",
+    "metadataOutputVersion" : "3.0",
+    "outputSchema" : [
+      {
+        "hasShapeFlexibility" : "0",
+        "isOptional" : "0",
+        "dataType" : "Float32",
+        "formattedType" : "MultiArray (Float32 1 × 56 × 2100)",
+        "shortDescription" : "",
+        "shape" : "[1, 56, 2100]",
+        "name" : "var_1033",
+        "type" : "MultiArray"
+      }
+    ],
+    "version" : "8.4.158",
+    "modelParameters" : [
+
+    ],
+    "author" : "Ultralytics",
+    "specificationVersion" : 6,
+    "storagePrecision" : "Float32",
+    "license" : "AGPL-3.0 License (https:\/\/ultralytics.com\/license)",
+    "mlProgramOperationTypeHistogram" : {
+      "Concat" : 19,
+      "Silu" : 63,
+      "SliceByIndex" : 2,
+      "Sub" : 2,
+      "Transpose" : 1,
+      "UpsampleNearestNeighbor" : 2,
+      "Softmax" : 1,
+      "Mul" : 5,
+      "Reshape" : 13,
+      "MaxPool" : 3,
+      "Add" : 9,
+      "Sigmoid" : 2,
+      "Split" : 9,
+      "Conv" : 73
+    },
+    "computePrecision" : "Mixed (Float32, Int32)",
+    "stateSchema" : [
+
+    ],
+    "isUpdatable" : "0",
+    "availability" : {
+      "macOS" : "12.0",
+      "tvOS" : "15.0",
+      "visionOS" : "1.0",
+      "watchOS" : "8.0",
+      "iOS" : "15.0",
+      "macCatalyst" : "15.0"
+    },
+    "modelType" : {
+      "name" : "MLModelType_mlProgram"
+    },
+    "inputSchema" : [
+      {
+        "height" : "320",
+        "colorspace" : "RGB",
+        "isOptional" : "0",
+        "width" : "320",
+        "isColor" : "1",
+        "formattedType" : "Image (Color 320 × 320)",
+        "hasSizeFlexibility" : "0",
+        "type" : "Image",
+        "shortDescription" : "",
+        "name" : "image"
+      }
+    ],
+    "userDefinedMetadata" : {
+      "batch" : "1",
+      "head" : "Pose",
+      "docs" : "https:\/\/docs.ultralytics.com",
+      "names" : "{0: 'person'}",
+      "imgsz" : "[320, 320]",
+      "com.github.apple.coremltools.version" : "9.0",
+      "com.github.apple.coremltools.conversion_date" : "2026-11-30",
+      "channels" : "3",
+      "stride" : "32",
+      "date" : "2026-11-30T01:10:17.460232+08:00",
+      "args" : "{'batch': 1, 'quantize': None, 'nms': False, 'dynamic': False}",
+      "com.github.apple.coremltools.source_dialect" : "TorchScript",
+      "com.github.apple.coremltools.source" : "torch==2.10.0.dev20251212",
+      "kpt_shape" : "[17, 3]",
+      "task" : "pose",
+      "end2end" : "False"
+    },
+    "generatedClassName" : "yolov8n_pose",
+    "method" : "predict"
+  }
+]
