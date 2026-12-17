@@ -1,31 +1,24 @@
 {
   "name": "QuietHaven 靜伴空間 × AbyssGaze",
   "short_name": "QuietHaven",
-  "description": "去標籤感官緩衝與無聲陪伴系統｜離線優先 OLED 三態小眼球",
+  "description": "去標籤感官緩衝與無聲陪伴系統｜沿用 AbyssGaze 眼靈互動設計",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#000000",
-  "theme_color": "#000000",
+  "background_color": "#F3F1EC",
+  "theme_color": "#F3F1EC",
   "icons": [
     {
-      "src": "./icon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "any"
-    },
-    {
-      "src": "./icon-192.png",
-      "sizes": "192x192",
+      "src": "./icon.png",
+      "sizes": "1024x1024",
       "type": "image/png",
       "purpose": "any maskable"
     },
     {
-      "src": "./icon-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any maskable"
+      "src": "./favicon.png",
+      "sizes": "48x48",
+      "type": "image/png"
     }
   ]
 }

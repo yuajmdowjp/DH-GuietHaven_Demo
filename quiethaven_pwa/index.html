@@ -7,13 +7,13 @@
     http-equiv="Content-Security-Policy"
     content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; media-src 'self' mediastream:; connect-src 'none'; object-src 'none'; base-uri 'self';"
   />
-  <meta name="theme-color" content="#000000" />
+  <meta name="theme-color" content="#F3F1EC" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="QuietHaven" />
   <title>QuietHaven 靜伴空間 × AbyssGaze｜去標籤感官緩衝與無聲陪伴系統</title>
   <link rel="manifest" href="./manifest.webmanifest" />
-  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="icon" type="image/png" href="./favicon.png" />
   <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
   <link rel="stylesheet" href="./styles.css" />
 </head>
@@ -37,19 +37,13 @@
   </svg>
 
   <div id="appShell" class="app-shell">
-    <!-- Top Bar (Visible in Desktop Judge Showcase Stage Mode) -->
+    <!-- Top Bar (Desktop Judge Showcase Stage Mode) -->
     <header class="stage-topbar">
       <div class="brand-group">
-        <div class="brand-mark" aria-hidden="true">
-          <svg width="24" height="24" viewBox="0 0 32 32">
-            <path d="M 4 16 Q 16 6 28 16 Q 16 26 4 16 Z" fill="#120703" stroke="#FF6B35" stroke-width="2.2" />
-            <circle cx="16" cy="16" r="5.5" fill="none" stroke="#FF6B35" stroke-width="2" />
-            <circle cx="16" cy="16" r="2.3" fill="#FF6B35" />
-          </svg>
-        </div>
+        <img src="./icon.png" alt="AbyssGaze Icon" class="brand-icon-img" />
         <div>
           <h1 class="brand-title">QuietHaven 靜伴空間 × AbyssGaze</h1>
-          <p class="brand-subtitle">2026 第十一屆通用設計獎決賽 Demo｜去標籤感官緩衝・三態小眼球・零監控隱私架構</p>
+          <p class="brand-subtitle">沿用 AbyssGaze 眼靈人機互動 × 去標籤感官緩衝・三態物理方塊・零監控隱私架構</p>
         </div>
       </div>
 
@@ -61,25 +55,28 @@
           <option value="protanopia">色覺模擬：紅色盲 Protanopia</option>
           <option value="achromatopsia">色覺模擬：全色盲灰階</option>
         </select>
-        <button id="btnTogglePureOled" type="button" class="pill-btn primary">切換純手機 OLED 全螢幕</button>
+        <button id="btnToggleOledTheme" type="button" class="pill-btn">OLED 純黑立架：關</button>
+        <button id="btnTogglePureOled" type="button" class="pill-btn primary">切換手機全螢幕視角</button>
       </div>
     </header>
 
     <main class="stage-workspace">
-      <!-- LEFT / FULLSCREEN: PURE BLACK OLED MOBILE COMPANION -->
-      <section class="phone-column" aria-label="AbyssGaze 手機 OLED 實機介面">
+      <!-- LEFT / FULLSCREEN: ABYSSGAZE HCI + QUIETHAVEN 3-STATE COMPANION -->
+      <section class="phone-column" aria-label="AbyssGaze × QuietHaven 手機互動介面">
         <div id="phoneBezel" class="phone-bezel">
-          <div id="oledScreen" class="oled-screen">
-            <!-- Top Minimal Status Chip -->
-            <div class="oled-topbar">
-              <div id="hardwareStatusPill" class="hardware-pill camera-off">
-                <span class="hardware-pill-dot"></span>
-                <span id="hardwareStatusText">鏡頭已硬體斷開</span>
+          <div id="phoneViewport" class="phone-viewport">
+            <!-- Top Row: Original DynamicIslandBanner Pill + Quick Toggles -->
+            <div class="phone-top-row">
+              <div id="dynamicIslandPill" class="dynamic-island-pill">
+                <span class="island-dot"></span>
+                <span id="islandLabelText" class="island-label mono">[OPEN] · 鏡頭已硬體斷開</span>
+                <span id="islandScoreBadge" class="island-badge mono">0 dB</span>
               </div>
-              <button id="btnToggleStageFromPhone" type="button" class="mode-toggle-mini">展示台</button>
+              <button id="btnPhoneOledToggle" type="button" class="mini-icon-pill" title="切換溫潤紙感 / 純黑 OLED">OLED</button>
+              <button id="btnToggleStageFromPhone" type="button" class="mini-icon-pill">展示台</button>
             </div>
 
-            <!-- Debounce / Action Toast -->
+            <!-- Transient Toast -->
             <div id="debounceToast" class="debounce-toast hidden" role="status"></div>
 
             <!-- Optional Opt-In Focus Local Camera Pip (Default OFF) -->
@@ -88,78 +85,198 @@
               <div class="local-cam-pip-label">端側記憶體偵測中</div>
             </div>
 
-            <!-- Center Pure OLED AbyssGaze Character -->
-            <div class="oled-eye-stage">
-              <button
-                id="eyeTapTarget"
-                type="button"
-                class="eye-tap-target"
-                aria-label="AbyssGaze 陪伴小眼球，輕觸給予柔順安撫回饋"
-              >
-                <svg id="abyssEyeSvg" class="eye-svg" viewBox="0 0 320 320"></svg>
-              </button>
-
-              <div class="state-readout">
-                <div class="state-title-line">
-                  <span id="stateSymbolGlyph" aria-hidden="true">☀</span>
-                  <span id="stateTitleText">開放交流</span>
+            <!-- PANE 1: 守護 (Porcelain AbyssEye + Petting/Squish/Poke + Slide-to-Recharge) -->
+            <div id="phonePaneCompanion" class="phone-pane">
+              <div class="companion-stage" id="eyeStageContainer">
+                <div
+                  id="eyeInteractZone"
+                  class="eye-interact-zone"
+                  role="button"
+                  tabindex="0"
+                  aria-label="AbyssGaze 眼靈：輕觸彈跳、左右滑動撫摸、輕戳兩頰驚訝"
+                >
+                  <svg id="abyssEyeSvg" class="eye-svg" viewBox="0 0 260 260"></svg>
                 </div>
-                <p id="stateSubtitleText" class="state-subtitle">歡迎討論・隨時可口頭交流</p>
+
+                <div id="moodTagText" class="mood-tag mono">[OPEN] · 開放交流</div>
+                <div id="calmInteractionPill" class="calm-pill hidden"></div>
+                <p id="stateSubtitleText" class="state-subtitle">歡迎討論・隨時可口頭交流（點我或摸摸頭互動）</p>
 
                 <div id="rechargeTelemetry" class="recharge-telemetry hidden">
                   <span id="rechargeTimerDisplay" class="recharge-timer mono">10:00</span>
                   <span id="breathCueBadge" class="breath-cue">吸氣 4 秒</span>
                 </div>
+
+                <!-- Original App.tsx blinkSlideTrack tactile slider -->
+                <div id="slideToRechargeTrack" class="slide-track" role="slider" aria-label="右滑進入弦月充能或緩衝卡">
+                  <span id="slideTrackPrompt" class="slide-track-prompt">右滑進入弦月充能 10m ›</span>
+                  <div id="slideTrackKnob" class="slide-track-knob">〰</div>
+                </div>
+              </div>
+
+              <!-- Subtle Buffer Card Trigger + SRS 5.1 Opacity 0.18 Plan B Dots -->
+              <div class="companion-aux-row">
+                <button id="btnOpenBufferCard" type="button" class="aux-chip-btn" title="展開全螢幕無字弦月緩衝卡 (FR-14)">
+                  🌙 無字緩衝卡
+                </button>
+                <nav id="planBBar" class="plan-b-bar" aria-label="無 NFC 備援切換列">
+                  <button type="button" class="plan-b-dot active" data-mode="open" aria-label="開放交流（太陽面）">☀</button>
+                  <button type="button" class="plan-b-dot" data-mode="focus" aria-label="深度專注（雙環面）">◎</button>
+                  <button type="button" class="plan-b-dot" data-mode="recharge" aria-label="感官充能（弦月面）">🌙</button>
+                </nav>
+                <button id="btnOpenPactShortcut" type="button" class="aux-chip-btn" title="3分鐘團隊默契公約">
+                  🤝 公約
+                </button>
               </div>
             </div>
 
-            <!-- Bottom Zero-Friction Dock -->
-            <div class="oled-bottom-dock">
-              <button
-                id="btnOpenBufferCard"
-                type="button"
-                class="corner-drawer-btn"
-                title="展開全螢幕數位無字弦月緩衝卡 (FR-14)"
-              >
-                <span aria-hidden="true">🌙</span>
-                <span>緩衝卡</span>
-              </button>
+            <!-- PANE 2: 時長・眼靈 (DurationWheelDial + Iris Skins from App.tsx) -->
+            <div id="phonePaneSanctuary" class="phone-pane hidden">
+              <div class="scroll-pane">
+                <!-- Original DurationWheelDial.tsx Circular Dial -->
+                <div class="paper-card dial-card">
+                  <div class="dial-clock-header">
+                    <div>
+                      <div class="dial-clock-lbl">▶ 開始</div>
+                      <div id="dialStartTime" class="dial-clock-time">--:--</div>
+                      <div class="dial-clock-sub">現在</div>
+                    </div>
+                    <div>
+                      <div class="dial-clock-lbl" style="color:#EA580C;">🏁 預計完成</div>
+                      <div id="dialEndTime" class="dial-clock-time">--:--</div>
+                      <div id="dialDayNote" class="dial-clock-sub">今天</div>
+                    </div>
+                  </div>
 
-              <!-- SRS 5.1: Opacity 0.18 Invisible Plan B Bar -->
-              <nav id="planBBar" class="plan-b-bar" aria-label="無 NFC 備援切換列">
-                <button
-                  type="button"
-                  class="plan-b-dot active"
-                  data-mode="open"
-                  aria-label="切換開放交流（太陽面）"
-                  title="開放交流（太陽面）"
-                >☀</button>
-                <button
-                  type="button"
-                  class="plan-b-dot"
-                  data-mode="focus"
-                  aria-label="切換深度專注（雙環面）"
-                  title="深度專注（雙環面）"
-                >◎</button>
-                <button
-                  type="button"
-                  class="plan-b-dot"
-                  data-mode="recharge"
-                  aria-label="切換感官充能（弦月面）"
-                  title="感官充能（弦月面）"
-                >🌙</button>
-              </nav>
+                  <div id="durationDialBox" class="dial-box" aria-label="拖曳圓環設定專注或充能時長">
+                    <svg id="durationDialSvg" width="224" height="224" viewBox="0 0 236 236"></svg>
+                    <svg id="dialCenterEyeSvg" class="dial-center-eye" viewBox="0 0 260 260"></svg>
+                  </div>
 
-              <button
-                id="btnOpenMicroDrawer"
-                type="button"
-                class="corner-drawer-btn"
-                title="三段視覺流程卡與隱私設定"
-              >
-                <span aria-hidden="true">☰</span>
-                <span>流程・隱私</span>
-              </button>
+                  <div id="dialDurationLabel" class="dial-duration-value">10 分鐘（感官充能）</div>
+                  <div class="preset-row">
+                    <button type="button" class="chip-btn" data-recharge-preset="5">5 分鐘</button>
+                    <button type="button" class="chip-btn active" data-recharge-preset="10">10 分鐘</button>
+                    <button type="button" class="chip-btn" data-recharge-preset="15">15 分鐘</button>
+                  </div>
+                </div>
+
+                <!-- Original Sanctuary Iris Skin Switcher -->
+                <div class="paper-card">
+                  <h4>眼靈聖殿｜虹膜造型與呼吸節律</h4>
+                  <button type="button" class="skin-row active" data-iris-skin="classic_amber">
+                    <span class="skin-dot" style="background:radial-gradient(circle,#FBBF24,#D97706,#431407);"></span>
+                    <div>
+                      <div style="font-size:0.8rem;font-weight:800;">經典琥珀 · Classic Amber</div>
+                      <div style="font-size:0.7rem;color:#78716C;">溫潤陶瓷主瞳・原生預設造型</div>
+                    </div>
+                  </button>
+                  <button type="button" class="skin-row" data-iris-skin="cosmic_nebula">
+                    <span class="skin-dot" style="background:radial-gradient(circle,#38BDF8,#4F46E5,#020617);"></span>
+                    <div>
+                      <div style="font-size:0.8rem;font-weight:800;">星海紫藍 · Cosmic Nebula</div>
+                      <div style="font-size:0.7rem;color:#78716C;">深邃寧靜星空・低刺激舒壓色調</div>
+                    </div>
+                  </button>
+                  <button type="button" class="skin-row" data-iris-skin="mecha_gold">
+                    <span class="skin-dot" style="background:radial-gradient(circle,#FEF08A,#EAB308,#292524);"></span>
+                    <div>
+                      <div style="font-size:0.8rem;font-weight:800;">機甲赤金 · Mecha Gold</div>
+                      <div style="font-size:0.7rem;color:#78716C;">高對比心流守望・深度專注專用</div>
+                    </div>
+                  </button>
+
+                  <div class="kv-line" style="margin-top:8px;">
+                    <span style="font-weight:700;">弦月呼吸引導節律</span>
+                    <select id="prefBreathPattern" class="pill-select">
+                      <option value="4-4">4-4 節律（4s 吸 / 4s 吐）</option>
+                      <option value="4-7-8">4-7-8 節律（深層舒緩）</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
             </div>
+
+            <!-- PANE 3: 流程・隱私 (3-Slot Visual Cards + Hardware Kill-Switch + Zero-Telemetry) -->
+            <div id="phonePanePrivacy" class="phone-pane hidden">
+              <div class="scroll-pane">
+                <div class="paper-card">
+                  <h4>三段視覺流程卡（上限 3 張・每張 ≤ 24 字）</h4>
+                  <div id="drawerTaskList"></div>
+                  <div class="btn-row">
+                    <button id="btnAdvanceTask" type="button" class="action-btn accent">完成「現在進行」→ 下一步推進</button>
+                    <button id="btnCopyAsyncStatus" type="button" class="action-btn">複製禮貌非同步回覆</button>
+                  </div>
+                  <p id="asyncTemplatePreview" class="state-subtitle" style="text-align:left;margin-top:6px;"></p>
+                </div>
+
+                <div class="paper-card">
+                  <h4>硬體級隱私護欄實時狀態</h4>
+                  <div class="kv-line">
+                    <span>相機硬體狀態</span>
+                    <span id="camGuardStatusValue" class="mono">已斷開（0 active tracks）</span>
+                  </div>
+                  <div class="kv-line">
+                    <span>上次切斷耗時 (≤100ms)</span>
+                    <span id="camKillLatencyValue" class="mono">0.2 ms</span>
+                  </div>
+                  <div class="kv-line">
+                    <span>零遙測網路防線</span>
+                    <span class="mono">connect-src 'none' (0 外傳)</span>
+                  </div>
+                  <div class="kv-line">
+                    <span>離線 PWA 快取</span>
+                    <span id="swStatusValue" class="mono">檢查中...</span>
+                  </div>
+                  <div class="kv-line">
+                    <span>0 dB 微震動回饋</span>
+                    <input id="prefHaptic" type="checkbox" checked />
+                  </div>
+                  <div class="kv-line">
+                    <span>專注面自願鏡頭（預設關）</span>
+                    <input id="prefOptInGaze" type="checkbox" />
+                  </div>
+                  <div class="btn-row" style="margin-top:8px;">
+                    <button id="btnTestFocusCam" type="button" class="action-btn">開啟本機前鏡頭實測</button>
+                    <button id="btnTestSimCam" type="button" class="action-btn accent">模擬串流測試 TC-03</button>
+                  </div>
+                </div>
+
+                <div class="paper-card">
+                  <h4>被動 NFC URI &amp; iOS 捷徑單向連動</h4>
+                  <div class="code-block mono" id="nfcUriList"></div>
+                  <div class="btn-row" style="margin-top:8px;">
+                    <button id="btnStartWebNfc" type="button" class="action-btn primary">啟動 Android Web NFC</button>
+                    <button id="btnCopyShortcutGuide" type="button" class="action-btn">複製 iOS 捷徑步驟</button>
+                  </div>
+                </div>
+
+                <div class="paper-card" id="teamPactPoster">
+                  <h4>3 分鐘團隊無聲協作默契公約</h4>
+                  <div class="kv-line"><span>☀ 太陽綠</span><span>歡迎討論、可隨時口頭交流</span></div>
+                  <div class="kv-line"><span>◎ 雙環琥珀</span><span>心流專注中，非緊急改文字留言</span></div>
+                  <div class="kv-line"><span>🌙 弦月霧藍</span><span>感官充能 10 分鐘，請勿打擾</span></div>
+                  <div class="btn-row" style="margin-top:8px;">
+                    <button id="btnPrintTeamPact" type="button" class="action-btn">列印公約海報</button>
+                  </div>
+                </div>
+
+                <div class="paper-card">
+                  <h4>本機資料檢視 &amp; 一鍵完全清零（TC-08）</h4>
+                  <pre class="code-block mono" id="localStorageInspector"></pre>
+                  <div class="btn-row" style="margin-top:8px;">
+                    <button id="btnWipeLocalData" type="button" class="action-btn danger">一鍵完全清除本機資料 (&lt;1s)</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Original App.tsx Bottom Pill Tab Bar -->
+            <nav class="bottom-tab-bar" aria-label="功能分頁">
+              <button type="button" class="bottom-tab-btn active" data-phone-tab="companion">守護</button>
+              <button type="button" class="bottom-tab-btn" data-phone-tab="sanctuary">時長・眼靈</button>
+              <button type="button" class="bottom-tab-btn" data-phone-tab="privacy">流程・隱私</button>
+            </nav>
 
             <!-- FR-14: Fullscreen Digital Wordless Crescent Buffer Card -->
             <div
@@ -170,166 +287,31 @@
               aria-label="全螢幕無字弦月緩衝卡"
             >
               <div class="buffer-card-frame">
-                <div class="buffer-ring-wrap">
-                  <svg width="152" height="152" viewBox="0 0 152 152" aria-hidden="true">
-                    <circle cx="76" cy="76" r="66" fill="none" stroke="rgba(47,111,143,0.18)" stroke-width="6" />
-                    <circle
-                      cx="76"
-                      cy="76"
-                      r="66"
-                      fill="none"
-                      stroke="#2F6F8F"
-                      stroke-width="6"
-                      stroke-dasharray="310 105"
-                      stroke-linecap="round"
-                      transform="rotate(-90 76 76)"
-                    />
-                    <path
-                      d="M 88 46 A 30 30 0 1 0 106 94 A 24 24 0 1 1 88 46 Z"
-                      fill="#2F6F8F"
-                    />
-                  </svg>
-                </div>
+                <svg width="148" height="148" viewBox="0 0 152 152" aria-hidden="true">
+                  <circle cx="76" cy="76" r="66" fill="none" stroke="rgba(47,111,143,0.18)" stroke-width="6" />
+                  <circle
+                    cx="76"
+                    cy="76"
+                    r="66"
+                    fill="none"
+                    stroke="#2F6F8F"
+                    stroke-width="6"
+                    stroke-dasharray="310 105"
+                    stroke-linecap="round"
+                    transform="rotate(-90 76 76)"
+                  />
+                  <path d="M 88 46 A 30 30 0 1 0 106 94 A 24 24 0 1 1 88 46 Z" fill="#2F6F8F" />
+                </svg>
                 <div class="buffer-time-label mono" id="bufferCardMinutesText">10 min</div>
               </div>
-              <div class="buffer-tap-hint">輕觸任意處返回小眼球</div>
-            </div>
-
-            <!-- Bottom-Right Micro-Drawer (Task Flow + Privacy + Team Pact) -->
-            <div id="microDrawer" class="micro-drawer hidden" role="dialog" aria-modal="true" aria-label="流程卡與本機隱私設定">
-              <div class="drawer-header">
-                <div class="drawer-tabs">
-                  <button type="button" class="drawer-tab active" data-drawer-tab="tasks">三段流程卡</button>
-                  <button type="button" class="drawer-tab" data-drawer-tab="privacy">隱私・設定</button>
-                  <button type="button" class="drawer-tab" data-drawer-tab="pact">團隊公約</button>
-                </div>
-                <button id="btnCloseMicroDrawer" type="button" class="drawer-close">關閉</button>
-              </div>
-
-              <div class="drawer-body">
-                <!-- Drawer Tab 1: 3-Slot Visual Task Flow Cards (FR-15) -->
-                <div id="drawerPaneTasks">
-                  <div class="card-box">
-                    <h4>橡木三段視覺流程卡（嚴格上限 3 張・每張 ≤ 24 字）</h4>
-                    <div id="drawerTaskList"></div>
-                    <div class="btn-row">
-                      <button id="btnAdvanceTask" type="button" class="action-btn accent">完成「現在進行」→ 下一步推進</button>
-                    </div>
-                  </div>
-
-                  <div class="card-box">
-                    <h4>禮貌非同步狀態語一鍵複製（FR-16）</h4>
-                    <p class="state-subtitle" id="asyncTemplatePreview"></p>
-                    <div class="btn-row">
-                      <button id="btnCopyAsyncStatus" type="button" class="action-btn">複製當前狀態回覆語</button>
-                    </div>
-                  </div>
-                </div>
-
-                <!-- Drawer Tab 2: Privacy Guardrails & Preferences (FR-10..FR-13) -->
-                <div id="drawerPanePrivacy" class="hidden">
-                  <div class="card-box">
-                    <h4>硬體級隱私護欄實時狀態</h4>
-                    <div class="kv-line">
-                      <span>相機硬體狀態</span>
-                      <span id="camGuardStatusValue" class="mono">已斷開（0 active tracks）</span>
-                    </div>
-                    <div class="kv-line">
-                      <span>上次切斷耗時 (≤100ms)</span>
-                      <span id="camKillLatencyValue" class="mono">0.4 ms</span>
-                    </div>
-                    <div class="kv-line">
-                      <span>零遙測網路防線</span>
-                      <span class="mono">connect-src 'none' (0 外傳)</span>
-                    </div>
-                    <div class="kv-line">
-                      <span>離線 PWA 快取</span>
-                      <span id="swStatusValue" class="mono">檢查中...</span>
-                    </div>
-
-                    <div class="btn-row" style="margin-top: 10px;">
-                      <button id="btnTestFocusCam" type="button" class="action-btn">測試專注面自願鏡頭（不錄影）</button>
-                      <button id="btnTestSimCam" type="button" class="action-btn">模擬鏡頭串流測試 TC-03</button>
-                    </div>
-                  </div>
-
-                  <div class="card-box">
-                    <h4>個人本機設定（僅存於裝置沙盒）</h4>
-                    <div class="kv-line">
-                      <span>充能倒數時長</span>
-                      <select id="prefRechargeMins" class="pill-select">
-                        <option value="5">5 分鐘（測試 / 短休）</option>
-                        <option value="10">10 分鐘（標準）</option>
-                        <option value="15">15 分鐘（深度重整）</option>
-                      </select>
-                    </div>
-                    <div class="kv-line">
-                      <span>呼吸引導節律</span>
-                      <select id="prefBreathPattern" class="pill-select">
-                        <option value="4-4">4-4 節律（4s 吸 / 4s 吐）</option>
-                        <option value="4-7-8">4-7-8 節律（Pro 舒緩）</option>
-                      </select>
-                    </div>
-                    <div class="kv-line">
-                      <span>0 dB 微震動回饋</span>
-                      <input id="prefHaptic" type="checkbox" checked />
-                    </div>
-                    <div class="kv-line">
-                      <span>專注面自願視線提醒（預設關）</span>
-                      <input id="prefOptInGaze" type="checkbox" />
-                    </div>
-                  </div>
-
-                  <div class="card-box">
-                    <h4>被動式 NFC NTAG215 &amp; iOS 捷徑綁定（FR-13）</h4>
-                    <div class="code-block mono" id="nfcUriList"></div>
-                    <div class="btn-row" style="margin-top: 8px;">
-                      <button id="btnStartWebNfc" type="button" class="action-btn accent">啟動 Android Web NFC 感應</button>
-                      <button id="btnCopyShortcutGuide" type="button" class="action-btn">複製 iOS 捷徑綁定步驟</button>
-                    </div>
-                  </div>
-
-                  <div class="card-box">
-                    <h4>本機儲存透明檢視 &amp; 一鍵清零（TC-08）</h4>
-                    <pre class="code-block mono" id="localStorageInspector"></pre>
-                    <div class="btn-row" style="margin-top: 8px;">
-                      <button id="btnWipeLocalData" type="button" class="action-btn danger">一鍵完全清除本機資料 (&lt;1s)</button>
-                    </div>
-                  </div>
-                </div>
-
-                <!-- Drawer Tab 3: 3-Minute Team Silent Pact (FR-18) -->
-                <div id="drawerPanePact" class="hidden">
-                  <div class="card-box" id="teamPactPoster">
-                    <h4>3 分鐘團隊無聲協作默契公約</h4>
-                    <div class="kv-line">
-                      <span>☀ 鼠尾草綠 / 薄荷綠</span>
-                      <span>歡迎討論、可隨時口頭交流</span>
-                    </div>
-                    <div class="kv-line">
-                      <span>◎ 陶土琥珀 / 霓虹橘</span>
-                      <span>心流專注中，非緊急改文字留言</span>
-                    </div>
-                    <div class="kv-line">
-                      <span>🌙 寧靜霧藍 / 弦月</span>
-                      <span>感官充能 10 分鐘，請勿打擾</span>
-                    </div>
-                    <p class="state-subtitle" style="text-align: left; margin-top: 8px;">
-                      共同承諾：無醫療標籤、無企業後台紀錄、不使用「休息次數」作為考勤評估。
-                    </p>
-                    <div class="btn-row" style="margin-top: 10px;">
-                      <button id="btnPrintTeamPact" type="button" class="action-btn accent">列印 / 另存公約立牌海報</button>
-                    </div>
-                  </div>
-                </div>
-              </div>
+              <div class="buffer-tap-hint">輕觸任意處返回眼靈陪伴</div>
             </div>
           </div>
         </div>
         <div class="wood-stand-lip">65° 實木手機立架｜走道 3 公尺清晰可視</div>
       </section>
 
-      <!-- RIGHT: JUDGE SHOWCASE STAGE (L1 + L2 Simulators + 35s Demo + TC-01..TC-10) -->
+      <!-- RIGHT: JUDGE SHOWCASE STAGE (L1 + L2 Physical Simulator + 35s Demo + TC-01..TC-10) -->
       <section id="judgeStage" class="judge-stage" aria-label="決賽現場互動展示台">
         <nav class="stage-tabs" aria-label="展示台分頁">
           <button type="button" class="stage-tab-btn active" data-stage-tab="cube">① 實體三件組 × 35 秒實機 Demo</button>
@@ -337,10 +319,9 @@
           <button type="button" class="stage-tab-btn" data-stage-tab="qa">③ TC-01～TC-10 自動驗收 × 規格與誠信矩陣</button>
         </nav>
 
-        <!-- STAGE TAB 1: L2 Cube, Trio & 35s Demo Playbook -->
+        <!-- STAGE TAB 1 -->
         <div id="stagePaneCube" class="stage-pane">
           <div class="stage-grid-2">
-            <!-- Interactive 3D Walnut 5cm Cube -->
             <article class="panel-card">
               <div class="panel-title-row">
                 <h3>L2｜5cm 胡桃木三態方塊（被動 NFC）</h3>
@@ -370,15 +351,15 @@
                 <div class="cube-face-buttons">
                   <button type="button" class="cube-face-btn active" data-state="STATE_OPEN">
                     <span>☀ 翻至太陽面</span>
-                    <span class="mono" style="font-size:0.65rem;color:#86efac;">#5E826D</span>
+                    <span class="mono" style="font-size:0.65rem;color:#5E826D;">#5E826D</span>
                   </button>
                   <button type="button" class="cube-face-btn" data-state="STATE_FOCUS">
                     <span>◎ 翻至雙環面</span>
-                    <span class="mono" style="font-size:0.65rem;color:#fdba74;">#C47439</span>
+                    <span class="mono" style="font-size:0.65rem;color:#C47439;">#C47439</span>
                   </button>
                   <button type="button" class="cube-face-btn" data-state="STATE_RECHARGE">
                     <span>🌙 翻至弦月面</span>
-                    <span class="mono" style="font-size:0.65rem;color:#93c5fd;">#2F6F8F</span>
+                    <span class="mono" style="font-size:0.65rem;color:#2F6F8F;">#2F6F8F</span>
                   </button>
                 </div>
 
@@ -391,7 +372,6 @@
               </div>
             </article>
 
-            <!-- L2 Trio: Stress Stone + Buffer Card + 3-Slot Oak Stand -->
             <article class="panel-card">
               <div class="panel-title-row">
                 <h3>L2｜純物理免電伴行組（0 dB 無聲容錯）</h3>
@@ -399,19 +379,19 @@
               </div>
 
               <div class="trio-row">
-                <div class="card-box" style="text-align:center;">
+                <div class="paper-card" style="text-align:center;">
                   <h4>隨身矽膠減壓石</h4>
                   <button id="btnStressPebble" type="button" class="stress-pebble">長按定錨</button>
                   <div id="pebbleFeedback" class="state-subtitle">Shore A 35-45・0 dB</div>
                 </div>
-                <div class="card-box" style="text-align:center; display:flex; flex-direction:column; justify-content:space-between;">
+                <div class="paper-card" style="text-align:center; display:flex; flex-direction:column; justify-content:space-between;">
                   <h4>無字弦月緩衝卡</h4>
                   <p class="state-subtitle" style="margin:6px 0;">85×54mm 霧面卡・靜默離席 10 min</p>
                   <button id="btnStageShowBufferCard" type="button" class="action-btn accent">在手機亮出緩衝卡</button>
                 </div>
               </div>
 
-              <div class="card-box">
+              <div class="paper-card">
                 <div class="panel-title-row" style="margin-bottom:8px;">
                   <h4>橡木三段視覺流程卡座（同步手機）</h4>
                   <button id="btnStageOpenTasks" type="button" class="action-btn" style="padding:4px 8px;font-size:0.7rem;">編輯卡片</button>
@@ -421,38 +401,37 @@
             </article>
           </div>
 
-          <!-- 35-Second Competition Demo Script -->
           <article class="panel-card" style="margin-top:16px;">
             <div class="panel-title-row">
-              <h3>決賽 35 秒實機演示引導（點擊步驟自動連動實機 Demo）</h3>
-              <span id="demoNarratorStatus" class="tag-chip">就緒：點擊任一步驟開始演示</span>
+              <h3>決賽 35 秒實機演示引導（點擊步驟自動連動手機互動與物理方塊）</h3>
+              <span id="demoNarratorStatus" class="tag-chip">就緒：可點擊眼靈互動或翻轉木塊</span>
             </div>
             <div class="demo-steps-grid">
               <button type="button" class="demo-step-btn" data-demo-step="1">
                 <span class="demo-step-time mono">00–08s｜日常交流</span>
-                <span class="demo-step-title">① 太陽綠自然眨眼</span>
-                <span class="demo-step-cue">平時放在桌上就像溫暖小物，表示隨時歡迎討論，完全沒有醫療輔具感。</span>
+                <span class="demo-step-title">① 太陽面自然陪伴</span>
+                <span class="demo-step-cue">陶瓷眼靈自然眨眼、可輕觸彈跳或摸頭互動，去標籤融入開放辦公桌。</span>
               </button>
               <button type="button" class="demo-step-btn" data-demo-step="2">
                 <span class="demo-step-time mono">08–18s｜防突襲拍肩</span>
-                <span class="demo-step-title">② 單手翻至雙環橘眼</span>
-                <span class="demo-step-cue">被動 NFC ≤500ms 切換橘眼＋Focus Mode，3 公尺外看見即自動改傳文字留言。</span>
+                <span class="demo-step-title">② 單手翻至雙環面</span>
+                <span class="demo-step-cue">被動 NFC ≤500ms 切換守望雙環眼與 Focus Mode，走道 3 公尺外看懂改傳文字。</span>
               </button>
               <button type="button" class="demo-step-btn" data-demo-step="3">
                 <span class="demo-step-time mono">18–28s｜隱私底線</span>
-                <span class="demo-step-title">③ 弦月呼吸＋強制斷鏡</span>
-                <span class="demo-step-cue">過載翻弦月面：≤100ms 強制切斷相機硬體，啟動 4s/4s 霧藍呼吸與 0 dB 倒數。</span>
+                <span class="demo-step-title">③ 弦月呼吸＋硬體斷鏡</span>
+                <span class="demo-step-cue">≤100ms 切斷鏡頭、啟動 4s/4s 合眼呼吸與 0 dB 靜音倒數（可切換純黑 OLED）。</span>
               </button>
               <button type="button" class="demo-step-btn" data-demo-step="4">
                 <span class="demo-step-time mono">28–35s｜全齡零門檻</span>
-                <span class="demo-step-title">④ 物理緩衝卡＋三段卡</span>
-                <span class="demo-step-cue">沒帶手機也能捏減壓石、遞無字緩衝卡離席，並以三段卡拆解模糊交辦。</span>
+                <span class="demo-step-title">④ 緩衝卡＋減壓石＋三段卡</span>
+                <span class="demo-step-cue">沒帶手機也能捏減壓石、遞無字緩衝卡離席，並以橡木三段卡拆解模糊交辦。</span>
               </button>
             </div>
           </article>
         </div>
 
-        <!-- STAGE TAB 2: L1 Pod Diorama & 3m Visibility -->
+        <!-- STAGE TAB 2 -->
         <div id="stagePanePod" class="stage-pane hidden">
           <article class="panel-card">
             <div class="panel-title-row">
@@ -477,7 +456,7 @@
             </div>
 
             <div class="stage-grid-2" style="margin-top:14px;">
-              <div class="card-box">
+              <div class="paper-card">
                 <h4>亞麻半遮光布簾拉合（防密閉恐懼 50%–70% 透氣）</h4>
                 <input id="sliderCurtain" type="range" min="0" max="72" value="48" style="width:100%;" />
                 <div class="kv-line">
@@ -486,7 +465,7 @@
                 </div>
               </div>
 
-              <div class="card-box">
+              <div class="paper-card">
                 <h4>走道可視距離測試（0.5m → 3.0m）與環境光源</h4>
                 <input id="sliderDistance" type="range" min="5" max="30" value="10" style="width:100%;" />
                 <div class="btn-row" style="margin-top:6px;">
@@ -498,7 +477,7 @@
           </article>
         </div>
 
-        <!-- STAGE TAB 3: Automated TC-01..TC-10 & BOM / PoC Matrix -->
+        <!-- STAGE TAB 3 -->
         <div id="stagePaneQa" class="stage-pane hidden">
           <article class="panel-card">
             <div class="panel-title-row">

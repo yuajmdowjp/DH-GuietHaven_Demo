@@ -115,9 +115,11 @@ test('TC-08: strict 3-card cap, 24-char label cap, opt_in_gaze_focus default fal
   assert.equal(loadPreferences(store).breath_pattern, '4-7-8');
 
   // Invalid values get sanitized safely
-  const sanitized = sanitizePreferences({ recharge_minutes: 999, breath_pattern: 'evil' });
+  const sanitized = sanitizePreferences({ recharge_minutes: 999, breath_pattern: 'evil', iris_skin: 'unknown' });
   assert.equal(sanitized.recharge_minutes, 10);
   assert.equal(sanitized.breath_pattern, '4-4');
+  assert.equal(sanitized.iris_skin, 'classic_amber');
+  assert.equal(sanitized.oled_standby, false);
 
   // Task cards capped at 3 slots and 24 unicode chars
   const longText = '一二三四五六七八九十一二三四五六七八九十一二三四五六七八九十';

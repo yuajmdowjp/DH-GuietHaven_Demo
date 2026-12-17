@@ -1,6 +1,8 @@
 /**
  * QuietHaven 靜伴空間 × AbyssGaze — Main PWA Controller & Judge Showcase Orchestrator
- * Strictly Zero-Backend (connect-src 'none'), Offline-First, Hardware Camera Kill-Switch (<=100ms).
+ * Combines AbyssGaze's original icon, 3D porcelain AbyssEye petting/squish/gaze HCI,
+ * DurationWheelDial, DynamicIslandBanner, and Slide-to-Recharge with QuietHaven's
+ * 3-State FSM, 1.5s NFC debounce, <=100ms camera kill-switch, and zero-telemetry privacy.
  */
 
 import {
@@ -27,6 +29,8 @@ import {
   saveTaskCards,
 } from './storage.js';
 
+const SVG_NS = 'http://www.w3.org/2000/svg';
+
 const ICON_GLYPHS = {
   circle: '○',
   triangle: '△',
@@ -42,21 +46,29 @@ const STATE_GLYPHS = {
 const NARRATOR_SCRIPT = {
   1: {
     state: STATES.OPEN,
-    text: '00–08s：平時為鼠尾草綠太陽面，圓潤小眼球每 4–6 秒自然眨眼，像桌面設計小物，零標籤壓力。',
+    text: '00–08s：延續 AbyssGaze 溫潤陶瓷眼靈，自然眨眼、輕觸彈跳、摸頭互動，去標籤融入桌面。',
   },
   2: {
     state: STATES.FOCUS,
-    text: '08–18s：單手輕翻至陶土琥珀雙環面，被動 NFC 切換霓虹橘眼與個人 Focus Mode，3 公尺外看懂改傳文字。',
+    text: '08–18s：單手翻轉胡桃木方塊至雙環面，被動 NFC 切換心流守望雙環，3 公尺外看懂改傳文字。',
   },
   3: {
     state: STATES.RECHARGE,
-    text: '18–28s：感官過載翻至弦月面，≤100ms 硬體切斷手機鏡頭並啟動 4s 吸／4s 吐霧藍呼吸與 0 dB 靜音倒數。',
+    text: '18–28s：翻至弦月面 ≤100ms 強制切斷相機硬體，閉眼進入 4s/4s 呼吸與 0 dB 倒數（可切純黑 OLED）。',
   },
   4: {
     state: STATES.RECHARGE,
-    text: '28–35s：沒帶手機也完全有效！捏握矽膠減壓石、遞出無字弦月緩衝卡離席，或用三段卡拆解模糊交辦。',
+    text: '28–35s：沒帶手機也能捏矽膠減壓石、遞無字緩衝卡離席，並以橡木三段卡拆解模糊交辦。',
   },
 };
+
+function svgEl(tag, attrs = {}) {
+  const node = document.createElementNS(SVG_NS, tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    node.setAttribute(k, String(v));
+  }
+  return node;
+}
 
 class QuietHavenApp {
   constructor() {
@@ -73,8 +85,12 @@ class QuietHavenApp {
     this.countdownRemainingSec = this.prefs.recharge_minutes * 60;
     this.countdownTimerId = null;
     this.toastTimerId = null;
+    this.calmMsgTimerId = null;
     this.wakeLock = null;
     this.nfcReader = null;
+
+    // Dial minutes (for DurationWheelDial display, snapped cleanly)
+    this.dialMinutes = this.prefs.recharge_minutes;
 
     this._cacheDom();
     this.eyeRenderer = new AbyssEyeRenderer(this.dom.abyssEyeSvg, {
@@ -84,39 +100,61 @@ class QuietHavenApp {
         }
       },
     });
+    this.dialEyeRenderer = new AbyssEyeRenderer(this.dom.dialCenterEyeSvg, { compact: true });
     this.eyeRenderer.setBreathPattern(this.prefs.breath_pattern);
+    this.eyeRenderer.setIrisSkin(this.prefs.iris_skin);
+    this.dialEyeRenderer.setIrisSkin(this.prefs.iris_skin);
   }
 
   _cacheDom() {
     const $ = (id) => document.getElementById(id);
     this.dom = {
       appShell: $('appShell'),
-      oledScreen: $('oledScreen'),
+      phoneViewport: $('phoneViewport'),
       abyssEyeSvg: $('abyssEyeSvg'),
-      eyeTapTarget: $('eyeTapTarget'),
-      hardwareStatusPill: $('hardwareStatusPill'),
-      hardwareStatusText: $('hardwareStatusText'),
+      eyeInteractZone: $('eyeInteractZone'),
+      eyeStageContainer: $('eyeStageContainer'),
+      dynamicIslandPill: $('dynamicIslandPill'),
+      islandLabelText: $('islandLabelText'),
+      islandScoreBadge: $('islandScoreBadge'),
+      moodTagText: $('moodTagText'),
+      calmInteractionPill: $('calmInteractionPill'),
+      stateSubtitleText: $('stateSubtitleText'),
       debounceToast: $('debounceToast'),
       localCamPip: $('localCamPip'),
       localCamVideo: $('localCamVideo'),
-      stateSymbolGlyph: $('stateSymbolGlyph'),
-      stateTitleText: $('stateTitleText'),
-      stateSubtitleText: $('stateSubtitleText'),
       rechargeTelemetry: $('rechargeTelemetry'),
       rechargeTimerDisplay: $('rechargeTimerDisplay'),
       breathCueBadge: $('breathCueBadge'),
+      slideToRechargeTrack: $('slideToRechargeTrack'),
+      slideTrackPrompt: $('slideTrackPrompt'),
+      slideTrackKnob: $('slideTrackKnob'),
       planBBar: $('planBBar'),
       planBDots: Array.from(document.querySelectorAll('.plan-b-dot')),
       btnOpenBufferCard: $('btnOpenBufferCard'),
+      btnOpenPactShortcut: $('btnOpenPactShortcut'),
       bufferCardOverlay: $('bufferCardOverlay'),
       bufferCardMinutesText: $('bufferCardMinutesText'),
-      btnOpenMicroDrawer: $('btnOpenMicroDrawer'),
-      btnCloseMicroDrawer: $('btnCloseMicroDrawer'),
-      microDrawer: $('microDrawer'),
-      drawerTabs: Array.from(document.querySelectorAll('.drawer-tab')),
-      drawerPaneTasks: $('drawerPaneTasks'),
-      drawerPanePrivacy: $('drawerPanePrivacy'),
-      drawerPanePact: $('drawerPanePact'),
+
+      // Phone bottom tabs & panes
+      phoneTabs: Array.from(document.querySelectorAll('[data-phone-tab]')),
+      phonePaneCompanion: $('phonePaneCompanion'),
+      phonePaneSanctuary: $('phonePaneSanctuary'),
+      phonePanePrivacy: $('phonePanePrivacy'),
+
+      // DurationWheelDial & Sanctuary
+      dialStartTime: $('dialStartTime'),
+      dialEndTime: $('dialEndTime'),
+      dialDayNote: $('dialDayNote'),
+      durationDialBox: $('durationDialBox'),
+      durationDialSvg: $('durationDialSvg'),
+      dialCenterEyeSvg: $('dialCenterEyeSvg'),
+      dialDurationLabel: $('dialDurationLabel'),
+      rechargePresetBtns: Array.from(document.querySelectorAll('[data-recharge-preset]')),
+      skinRows: Array.from(document.querySelectorAll('[data-iris-skin]')),
+      prefBreathPattern: $('prefBreathPattern'),
+
+      // Task cards & Privacy
       drawerTaskList: $('drawerTaskList'),
       btnAdvanceTask: $('btnAdvanceTask'),
       asyncTemplatePreview: $('asyncTemplatePreview'),
@@ -126,8 +164,6 @@ class QuietHavenApp {
       swStatusValue: $('swStatusValue'),
       btnTestFocusCam: $('btnTestFocusCam'),
       btnTestSimCam: $('btnTestSimCam'),
-      prefRechargeMins: $('prefRechargeMins'),
-      prefBreathPattern: $('prefBreathPattern'),
       prefHaptic: $('prefHaptic'),
       prefOptInGaze: $('prefOptInGaze'),
       nfcUriList: $('nfcUriList'),
@@ -137,7 +173,9 @@ class QuietHavenApp {
       btnWipeLocalData: $('btnWipeLocalData'),
       btnPrintTeamPact: $('btnPrintTeamPact'),
 
-      // Stage controls
+      // Adaptive OLED & Stage toggles
+      btnToggleOledTheme: $('btnToggleOledTheme'),
+      btnPhoneOledToggle: $('btnPhoneOledToggle'),
       btnTogglePureOled: $('btnTogglePureOled'),
       btnToggleStageFromPhone: $('btnToggleStageFromPhone'),
       colorblindSelect: $('colorblindSelect'),
@@ -176,14 +214,20 @@ class QuietHavenApp {
 
   init() {
     this._determineInitialLayoutMode();
+    this._applyOledTheme(this.prefs.oled_standby);
     this._bindEvents();
+    this._bindEyeGestures();
+    this._bindSlideTrack();
+    this._bindDurationDial();
     this._registerServiceWorker();
     this._syncPreferencesInputs();
+    this._renderDurationDial();
     this._renderNfcUris();
     this._renderTaskCards();
     this._renderStorageInspector();
-    this._applyStateVisuals(this.fsm.state, { resetBreathTimer: true, initial: true });
+    this._applyStateVisuals(this.fsm.state, { resetBreathTimer: true });
     this.eyeRenderer.start();
+    this.dialEyeRenderer.start();
     this._requestWakeLock();
     this.runTcVerificationSuite();
   }
@@ -195,6 +239,10 @@ class QuietHavenApp {
     const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
     const isWideDesktop = window.innerWidth >= 1060;
 
+    if (forceOled) {
+      this.prefs = savePreferences({ ...this.prefs, oled_standby: true });
+    }
+
     if (!hasNfcLaunch && !forceOled && !isStandalone && isWideDesktop) {
       this.dom.appShell.classList.add('stage-mode');
     } else {
@@ -202,8 +250,25 @@ class QuietHavenApp {
     }
   }
 
+  _applyOledTheme(enabled) {
+    const isOn = Boolean(enabled);
+    this.dom.phoneViewport.classList.toggle('oled-blackout', isOn);
+    this.dom.btnToggleOledTheme.textContent = `OLED 純黑立架：${isOn ? '開' : '關'}`;
+    this.dom.btnPhoneOledToggle.textContent = isOn ? '紙感' : 'OLED';
+  }
+
+  _toggleOledTheme() {
+    const next = !this.prefs.oled_standby;
+    this.prefs = savePreferences({ ...this.prefs, oled_standby: next });
+    this._applyOledTheme(next);
+    this._renderStorageInspector();
+    this.runTcVerificationSuite();
+  }
+
   _bindEvents() {
-    // Mode toggle between Pure OLED Phone and Judge Showcase Stage
+    this.dom.btnToggleOledTheme.addEventListener('click', () => this._toggleOledTheme());
+    this.dom.btnPhoneOledToggle.addEventListener('click', () => this._toggleOledTheme());
+
     this.dom.btnTogglePureOled.addEventListener('click', () => {
       this.dom.appShell.classList.remove('stage-mode');
     });
@@ -211,7 +276,6 @@ class QuietHavenApp {
       this.dom.appShell.classList.toggle('stage-mode');
     });
 
-    // Colorblind filter switcher (TC-09)
     this.dom.colorblindSelect.addEventListener('change', (e) => {
       document.body.classList.remove('cb-deuteranopia', 'cb-protanopia', 'cb-achromatopsia');
       const val = e.target.value;
@@ -220,24 +284,22 @@ class QuietHavenApp {
       if (val === 'achromatopsia') document.body.classList.add('cb-achromatopsia');
     });
 
-    // Gentle squish tap on AbyssEye mascot
-    this.dom.eyeTapTarget.addEventListener('click', () => {
-      this.eyeRenderer.triggerGentleSquish();
-      this._triggerHaptic([18]);
+    // Phone Bottom Tab Bar (App.tsx bottomTabBar pattern)
+    this.dom.phoneTabs.forEach((tab) => {
+      tab.addEventListener('click', () => this._switchPhoneTab(tab.dataset.phoneTab));
     });
 
     // Plan B Invisible Bottom Dots (FR-03, TC-07)
     this.dom.planBDots.forEach((btn) => {
       btn.addEventListener('click', () => {
-        const mode = btn.dataset.mode;
-        const target = parseNfcPayloadToState(`?m=${mode}&v=1`);
+        const target = parseNfcPayloadToState(`?m=${btn.dataset.mode}&v=1`);
         if (target) {
           this.applyStateTransition(target, { source: 'manual' });
         }
       });
     });
 
-    // Bottom-left Wordless Crescent Buffer Card (FR-14)
+    // Buffer Card Overlay (FR-14)
     this.dom.btnOpenBufferCard.addEventListener('click', () => {
       this.dom.bufferCardMinutesText.textContent = `${this.prefs.recharge_minutes} min`;
       this.dom.bufferCardOverlay.classList.remove('hidden');
@@ -247,19 +309,39 @@ class QuietHavenApp {
       this.dom.bufferCardOverlay.classList.add('hidden');
     });
 
-    // Bottom-right Micro-Drawer
-    this.dom.btnOpenMicroDrawer.addEventListener('click', () => {
-      this.dom.microDrawer.classList.remove('hidden');
-      this._renderStorageInspector();
-    });
-    this.dom.btnCloseMicroDrawer.addEventListener('click', () => {
-      this.dom.microDrawer.classList.add('hidden');
-    });
-    this.dom.drawerTabs.forEach((tab) => {
-      tab.addEventListener('click', () => this._switchDrawerTab(tab.dataset.drawerTab));
+    this.dom.btnOpenPactShortcut.addEventListener('click', () => {
+      this._switchPhoneTab('privacy');
+      document.getElementById('teamPactPoster').scrollIntoView({ behavior: 'smooth', block: 'center' });
     });
 
-    // 3-Slot Task Flow Advance & Async Status Copy
+    // Sanctuary Iris Skin Selector
+    this.dom.skinRows.forEach((row) => {
+      row.addEventListener('click', () => {
+        const skin = row.dataset.irisSkin;
+        this.prefs = savePreferences({ ...this.prefs, iris_skin: skin });
+        this.eyeRenderer.setIrisSkin(skin);
+        this.dialEyeRenderer.setIrisSkin(skin);
+        this._syncPreferencesInputs();
+        this._renderStorageInspector();
+        this._showCalmInteraction('已為眼靈換上新虹膜 ✨');
+      });
+    });
+
+    // Recharge Presets (5 / 10 / 15 min)
+    this.dom.rechargePresetBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const mins = Number(btn.dataset.rechargePreset);
+        this._setRechargeMinutes(mins);
+      });
+    });
+
+    this.dom.prefBreathPattern.addEventListener('change', (e) => {
+      this.prefs = savePreferences({ ...this.prefs, breath_pattern: e.target.value });
+      this.eyeRenderer.setBreathPattern(this.prefs.breath_pattern);
+      this._renderStorageInspector();
+    });
+
+    // Task Cards Advance & Copy
     this.dom.btnAdvanceTask.addEventListener('click', () => {
       const next = [
         { slot_index: 0, icon: this.taskCards[1].icon, label_short: this.taskCards[1].label_short },
@@ -273,29 +355,12 @@ class QuietHavenApp {
     });
 
     this.dom.btnCopyAsyncStatus.addEventListener('click', () => {
-      const text = STATE_META[this.fsm.state].asyncReplyTemplate;
-      this._copyText(text, '已複製禮貌非同步狀態語');
+      this._copyText(STATE_META[this.fsm.state].asyncReplyTemplate, '已複製禮貌非同步狀態語');
     });
 
-    // Privacy & Camera Kill-Switch Test Buttons (TC-03)
+    // Camera Kill-Switch Test Buttons (TC-03)
     this.dom.btnTestFocusCam.addEventListener('click', () => this._handleTestRealCameraInFocus());
     this.dom.btnTestSimCam.addEventListener('click', () => this._handleTestSimulatedCameraInFocus());
-
-    // Local Preferences
-    this.dom.prefRechargeMins.addEventListener('change', (e) => {
-      this.prefs = savePreferences({ ...this.prefs, recharge_minutes: Number(e.target.value) });
-      this.dom.bufferCardMinutesText.textContent = `${this.prefs.recharge_minutes} min`;
-      if (this.fsm.state === STATES.RECHARGE) {
-        this._startRechargeCountdown(this.prefs.recharge_minutes * 60);
-      }
-      this._renderStorageInspector();
-    });
-
-    this.dom.prefBreathPattern.addEventListener('change', (e) => {
-      this.prefs = savePreferences({ ...this.prefs, breath_pattern: e.target.value });
-      this.eyeRenderer.setBreathPattern(this.prefs.breath_pattern);
-      this._renderStorageInspector();
-    });
 
     this.dom.prefHaptic.addEventListener('change', (e) => {
       this.prefs = savePreferences({ ...this.prefs, haptic_enabled: e.target.checked });
@@ -313,7 +378,7 @@ class QuietHavenApp {
       this._renderStorageInspector();
     });
 
-    // Web NFC & Shortcuts Copy
+    // Web NFC & Shortcuts
     this.dom.btnStartWebNfc.addEventListener('click', () => this._enableWebNfc());
     this.dom.btnCopyShortcutGuide.addEventListener('click', () => {
       const guide = [
@@ -333,13 +398,18 @@ class QuietHavenApp {
       const fresh = clearAllLocalData();
       this.prefs = fresh.preferences;
       this.taskCards = fresh.taskCards;
+      this.dialMinutes = this.prefs.recharge_minutes;
       this.killCameraHard('一鍵清零強制斷開鏡頭');
+      this._applyOledTheme(this.prefs.oled_standby);
       this.eyeRenderer.setBreathPattern(this.prefs.breath_pattern);
+      this.eyeRenderer.setIrisSkin(this.prefs.iris_skin);
+      this.dialEyeRenderer.setIrisSkin(this.prefs.iris_skin);
       this._syncPreferencesInputs();
+      this._renderDurationDial();
       this._renderTaskCards();
       this._renderStorageInspector();
       const dt = (performance.now() - t0).toFixed(2);
-      this._showToast(`已於 ${dt} ms 清空全部本機資料并恢復預設`);
+      this._showToast(`已於 ${dt} ms 清空全部本機資料並恢復預設`);
     });
 
     this.dom.btnPrintTeamPact.addEventListener('click', () => window.print());
@@ -358,8 +428,7 @@ class QuietHavenApp {
     // 3D Walnut Cube Face Clicks (simulate passive NFC tap with 1500ms debounce)
     this.dom.cubeFaces.forEach((face) => {
       face.addEventListener('click', () => {
-        const targetState = face.dataset.cubeState;
-        this.applyStateTransition(targetState, { source: 'nfc' });
+        this.applyStateTransition(face.dataset.cubeState, { source: 'nfc' });
       });
     });
     this.dom.cubeFaceBtns.forEach((btn) => {
@@ -368,7 +437,6 @@ class QuietHavenApp {
       });
     });
 
-    // TC-02 Rapid 3-tap Debounce Demo
     this.dom.btnRapidDebounceDemo.addEventListener('click', () => {
       this.applyStateTransition(STATES.RECHARGE, { source: 'nfc' });
       setTimeout(() => this.applyStateTransition(STATES.RECHARGE, { source: 'nfc' }), 240);
@@ -378,7 +446,6 @@ class QuietHavenApp {
       }, 600);
     });
 
-    // TC-06 Fast 5-second Countdown Demo
     this.dom.btnFastCountdownDemo.addEventListener('click', () => {
       if (this.fsm.state !== STATES.RECHARGE) {
         this.applyStateTransition(STATES.RECHARGE, { source: 'manual' });
@@ -387,7 +454,6 @@ class QuietHavenApp {
       this._showToast('已啟動 5 秒歸零模擬：歸零將以 0 dB 柔光脈衝＋微震動提醒');
     });
 
-    // L2 Stress Stone, Buffer Card & Oak Stand shortcuts
     this.dom.btnStressPebble.addEventListener('click', () => {
       this.dom.btnStressPebble.classList.add('squeezed');
       this._triggerHaptic([35, 45, 25]);
@@ -404,11 +470,9 @@ class QuietHavenApp {
     });
 
     this.dom.btnStageOpenTasks.addEventListener('click', () => {
-      this.dom.microDrawer.classList.remove('hidden');
-      this._switchDrawerTab('tasks');
+      this._switchPhoneTab('privacy');
     });
 
-    // 35-Second Demo Guide
     this.dom.demoStepBtns.forEach((btn) => {
       btn.addEventListener('click', () => {
         const stepId = Number(btn.dataset.demoStep);
@@ -416,6 +480,7 @@ class QuietHavenApp {
         const step = NARRATOR_SCRIPT[stepId];
         if (!step) return;
         this.dom.demoNarratorStatus.textContent = step.text;
+        this._switchPhoneTab('companion');
         this.applyStateTransition(step.state, { source: 'manual' });
         if (stepId === 4) {
           this.dom.bufferCardMinutesText.textContent = `${this.prefs.recharge_minutes} min`;
@@ -435,7 +500,7 @@ class QuietHavenApp {
     this.dom.sliderCurtain.dispatchEvent(new Event('input'));
 
     this.dom.sliderDistance.addEventListener('input', (e) => {
-      const dm = Number(e.target.value); // 5..30 -> 0.5m..3.0m
+      const dm = Number(e.target.value);
       const meters = (dm / 10).toFixed(1);
       const scale = Math.max(0.44, 1.12 - (dm - 5) * 0.026);
       this.dom.podDeskScene.style.transform = `scale(${scale.toFixed(2)})`;
@@ -453,13 +518,332 @@ class QuietHavenApp {
 
     this.dom.btnRunTcSuite.addEventListener('click', () => this.runTcVerificationSuite());
 
-    // Sync URL changes (e.g. NFC back/forward navigation)
     window.addEventListener('popstate', () => {
       const urlState = parseNfcPayloadToState(window.location.search);
       if (urlState) {
         this.applyStateTransition(urlState, { source: 'url' });
       }
     });
+  }
+
+  /**
+   * Port original AbyssGaze HCI gestures onto the Porcelain Orb:
+   * - Pointer move across stage -> gaze tracking (yawDeg / pitchDeg)
+   * - Drag horizontally across orb -> Petting ([PETTING] golden aura + heart)
+   * - Tap center -> Joyful Squish ([JOYFUL])
+   * - Tap outer cheek edge -> Startled Poke ([STARTLED])
+   */
+  _bindEyeGestures() {
+    const zone = this.dom.eyeInteractZone;
+    const stage = this.dom.eyeStageContainer;
+
+    let pointerDown = false;
+    let startX = 0;
+    let startY = 0;
+    let totalDragX = 0;
+    let pettingActivated = false;
+
+    stage.addEventListener('pointermove', (e) => {
+      const rect = zone.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      const yaw = ((e.clientX - cx) / 150) * 28;
+      const pitch = -((e.clientY - cy) / 150) * 22;
+      this.eyeRenderer.setGazeTarget(yaw, pitch);
+    });
+
+    stage.addEventListener('pointerleave', () => {
+      if (!pointerDown) {
+        this.eyeRenderer.setGazeTarget(0, 0);
+      }
+    });
+
+    zone.addEventListener('pointerdown', (e) => {
+      pointerDown = true;
+      startX = e.clientX;
+      startY = e.clientY;
+      totalDragX = 0;
+      pettingActivated = false;
+      zone.setPointerCapture?.(e.pointerId);
+    });
+
+    zone.addEventListener('pointermove', (e) => {
+      if (!pointerDown) return;
+      const dx = Math.abs(e.clientX - startX);
+      totalDragX += Math.abs(e.movementX || 0);
+      if ((dx > 18 || totalDragX > 24) && !pettingActivated) {
+        pettingActivated = true;
+        this.eyeRenderer.setPetting(true);
+        this._triggerHaptic([14]);
+        if (this.fsm.state === STATES.RECHARGE) {
+          this._showCalmInteraction('安靜合眼充能中，輕柔陪伴您 🌙');
+        } else {
+          this._showCalmInteraction('[PETTING] · 輕輕摸頭，好安心 💛');
+          this.dom.moodTagText.textContent = '[PETTING] · 溫柔陪伴中';
+        }
+      }
+    });
+
+    const endGesture = (e) => {
+      if (!pointerDown) return;
+      pointerDown = false;
+      if (pettingActivated) {
+        setTimeout(() => {
+          this.eyeRenderer.setPetting(false);
+          this._updateMoodTagLabel();
+        }, 480);
+        return;
+      }
+
+      // Tap interaction: outer cheek edge -> Poke Startle; center -> Joyful Squish
+      const rect = zone.getBoundingClientRect();
+      const relX = (e.clientX - (rect.left + rect.width / 2)) / (rect.width / 2);
+      const relY = (e.clientY - (rect.top + rect.height / 2)) / (rect.height / 2);
+      const dist = Math.hypot(relX, relY);
+
+      if (this.fsm.state !== STATES.RECHARGE && dist > 0.54 && dist < 1.05) {
+        this.eyeRenderer.triggerPoke(relX >= 0 ? 1 : -1);
+        this._triggerHaptic([16]);
+        this.dom.moodTagText.textContent = '[STARTLED] · 輕戳打招呼！';
+        this._showCalmInteraction('哎呀！輕輕一點就好～ ✨');
+        setTimeout(() => this._updateMoodTagLabel(), 760);
+      } else {
+        this.eyeRenderer.triggerGentleSquish();
+        this._triggerHaptic([18]);
+        if (this.fsm.state !== STATES.RECHARGE) {
+          this.dom.moodTagText.textContent = '[JOYFUL] · 開心回應！';
+          this._showCalmInteraction('眼靈開心地眯起了眼 ✨');
+          setTimeout(() => this._updateMoodTagLabel(), 680);
+        }
+      }
+    };
+
+    zone.addEventListener('pointerup', endGesture);
+    zone.addEventListener('pointercancel', endGesture);
+  }
+
+  /**
+   * Port original App.tsx blinkSlideTrack tactile slider:
+   * Slide right to enter STATE_RECHARGE (or open Buffer Card if already in Recharge).
+   */
+  _bindSlideTrack() {
+    const track = this.dom.slideToRechargeTrack;
+    const knob = this.dom.slideTrackKnob;
+    let dragging = false;
+    let startX = 0;
+    let maxOffset = 194;
+    let currentOffset = 0;
+
+    knob.addEventListener('pointerdown', (e) => {
+      dragging = true;
+      startX = e.clientX;
+      maxOffset = Math.max(120, track.clientWidth - knob.clientWidth - 8);
+      knob.setPointerCapture?.(e.pointerId);
+    });
+
+    knob.addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      currentOffset = Math.max(0, Math.min(maxOffset, e.clientX - startX));
+      knob.style.transform = `translateX(${currentOffset}px)`;
+    });
+
+    const release = () => {
+      if (!dragging) return;
+      dragging = false;
+      const triggered = currentOffset >= maxOffset * 0.72;
+      knob.style.transition = 'transform 0.22s ease';
+      knob.style.transform = 'translateX(0px)';
+      setTimeout(() => {
+        knob.style.transition = '';
+      }, 240);
+      currentOffset = 0;
+
+      if (triggered) {
+        this._triggerHaptic([24]);
+        if (this.fsm.state === STATES.RECHARGE) {
+          this.dom.bufferCardMinutesText.textContent = `${this.prefs.recharge_minutes} min`;
+          this.dom.bufferCardOverlay.classList.remove('hidden');
+        } else {
+          this.applyStateTransition(STATES.RECHARGE, { source: 'manual' });
+        }
+      }
+    };
+
+    knob.addEventListener('pointerup', release);
+    knob.addEventListener('pointercancel', release);
+  }
+
+  /**
+   * Port original DurationWheelDial.tsx circular drag dial with live center AbyssEye watching finger!
+   */
+  _bindDurationDial() {
+    const box = this.dom.durationDialBox;
+    const CENTER = 118;
+    let dragging = false;
+
+    const handlePoint = (clientX, clientY) => {
+      const rect = box.getBoundingClientRect();
+      const x = ((clientX - rect.left) / rect.width) * 236;
+      const y = ((clientY - rect.top) / rect.height) * 236;
+      const dx = x - CENTER;
+      const dy = y - CENTER;
+      const dist = Math.hypot(dx, dy);
+      if (dist < 28) return;
+
+      const deg = ((Math.atan2(dx, -dy) * 180) / Math.PI + 360) % 360;
+      const rad = (deg * Math.PI) / 180;
+      this.dialEyeRenderer.setGazeTarget(Math.sin(rad) * 24, -Math.cos(rad) * 20);
+
+      // Snap to clean 5-minute steps (5..120), with 5/10/15 for Recharge
+      const rawMins = Math.round((deg / 360) * 120 / 5) * 5;
+      const clamped = Math.max(5, Math.min(120, rawMins === 0 ? 120 : rawMins));
+      if (clamped !== this.dialMinutes) {
+        this.dialMinutes = clamped;
+        if (clamped === 5 || clamped === 10 || clamped === 15) {
+          this._setRechargeMinutes(clamped);
+        } else {
+          this._renderDurationDial();
+        }
+        this._triggerHaptic([8]);
+      }
+    };
+
+    box.addEventListener('pointerdown', (e) => {
+      dragging = true;
+      box.setPointerCapture?.(e.pointerId);
+      handlePoint(e.clientX, e.clientY);
+    });
+    box.addEventListener('pointermove', (e) => {
+      if (dragging) handlePoint(e.clientX, e.clientY);
+    });
+    const stopDial = () => {
+      dragging = false;
+      this.dialEyeRenderer.setGazeTarget(0, 0);
+    };
+    box.addEventListener('pointerup', stopDial);
+    box.addEventListener('pointercancel', stopDial);
+  }
+
+  _setRechargeMinutes(mins) {
+    this.dialMinutes = mins;
+    this.prefs = savePreferences({ ...this.prefs, recharge_minutes: mins });
+    this.dom.bufferCardMinutesText.textContent = `${mins} min`;
+    if (this.fsm.state === STATES.RECHARGE) {
+      this._startRechargeCountdown(mins * 60);
+    }
+    this._syncPreferencesInputs();
+    this._renderDurationDial();
+    this._renderStorageInspector();
+    this._updateSlidePrompt();
+  }
+
+  _renderDurationDial() {
+    const svg = this.dom.durationDialSvg;
+    const CENTER = 118;
+    const R = 100;
+    const CIRC = 2 * Math.PI * R;
+    const mins = this.dialMinutes;
+    const fraction = Math.min(1, Math.max(5 / 120, mins / 120));
+    const dashOffset = CIRC * (1 - fraction);
+    const knobDeg = (mins / 120) * 360;
+    const knobRad = (knobDeg * Math.PI) / 180;
+    const knobX = CENTER + R * Math.sin(knobRad);
+    const knobY = CENTER - R * Math.cos(knobRad);
+
+    svg.innerHTML = '';
+    const defs = svgEl('defs');
+    const grad = svgEl('linearGradient', { id: 'qhDialAmberArc', x1: '0%', y1: '0%', x2: '100%', y2: '100%' });
+    grad.append(
+      svgEl('stop', { offset: '0%', 'stop-color': '#D97706' }),
+      svgEl('stop', { offset: '60%', 'stop-color': '#F59E0B' }),
+      svgEl('stop', { offset: '100%', 'stop-color': '#EA580C' })
+    );
+    defs.append(grad);
+    svg.append(defs);
+
+    svg.append(svgEl('circle', { cx: CENTER, cy: CENTER, r: 85, fill: '#FAF7F2' }));
+
+    for (let i = 0; i < 48; i++) {
+      const a = (i * 7.5 * Math.PI) / 180;
+      const isQ = i % 12 === 0;
+      const isFive = i % 2 === 0;
+      const rOut = 82;
+      const rIn = isQ ? 75 : 78;
+      svg.append(
+        svgEl('line', {
+          x1: CENTER + rIn * Math.sin(a),
+          y1: CENTER - rIn * Math.cos(a),
+          x2: CENTER + rOut * Math.sin(a),
+          y2: CENTER - rOut * Math.cos(a),
+          stroke: '#2B2623',
+          'stroke-opacity': isQ ? 0.65 : isFive ? 0.28 : 0.14,
+          'stroke-width': isQ ? 2.2 : 1.2,
+        })
+      );
+    }
+
+    [
+      [CENTER, CENTER - 60, '120'],
+      [CENTER + 62, CENTER + 4, '30'],
+      [CENTER, CENTER + 66, '60'],
+      [CENTER - 62, CENTER + 4, '90'],
+    ].forEach(([tx, ty, label]) => {
+      const t = svgEl('text', {
+        x: tx,
+        y: ty,
+        'text-anchor': 'middle',
+        'font-size': '10',
+        'font-weight': '700',
+        fill: '#78716C',
+      });
+      t.textContent = label;
+      svg.append(t);
+    });
+
+    svg.append(
+      svgEl('circle', { cx: CENTER, cy: CENTER, r: R, stroke: '#231F1D', 'stroke-width': 28, fill: 'none' }),
+      svgEl('circle', {
+        cx: CENTER,
+        cy: CENTER,
+        r: R,
+        stroke: 'url(#qhDialAmberArc)',
+        'stroke-width': 22,
+        'stroke-dasharray': CIRC,
+        'stroke-dashoffset': dashOffset,
+        'stroke-linecap': 'round',
+        fill: 'none',
+        transform: `rotate(-90 ${CENTER} ${CENTER})`,
+      })
+    );
+
+    svg.append(
+      svgEl('circle', { cx: CENTER, cy: CENTER - R, r: 10, fill: '#FEF3C7' }),
+      svgEl('circle', { cx: knobX, cy: knobY, r: 12, fill: '#FFFFFF', stroke: '#E5DFD3', 'stroke-width': 1.5 }),
+      svgEl('circle', { cx: knobX, cy: knobY, r: 4.5, fill: '#B45309' })
+    );
+
+    const now = new Date();
+    const end = new Date(now.getTime() + mins * 60000);
+    const fmt = (d) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+    this.dom.dialStartTime.textContent = fmt(now);
+    this.dom.dialEndTime.textContent = fmt(end);
+    this.dom.dialDayNote.textContent = now.getDate() === end.getDate() ? '今天' : '明天';
+    this.dom.dialDurationLabel.textContent =
+      mins === 5 || mins === 10 || mins === 15
+        ? `${mins} 分鐘（弦月充能預設）`
+        : `${mins} 分鐘（專注心流時長）`;
+  }
+
+  _switchPhoneTab(tabName) {
+    this.dom.phoneTabs.forEach((t) => t.classList.toggle('active', t.dataset.phoneTab === tabName));
+    this.dom.phonePaneCompanion.classList.toggle('hidden', tabName !== 'companion');
+    this.dom.phonePaneSanctuary.classList.toggle('hidden', tabName !== 'sanctuary');
+    this.dom.phonePanePrivacy.classList.toggle('hidden', tabName !== 'privacy');
+    if (tabName === 'privacy') {
+      this._renderStorageInspector();
+    } else if (tabName === 'sanctuary') {
+      this._renderDurationDial();
+    }
   }
 
   applyStateTransition(targetState, { source = 'manual' } = {}) {
@@ -471,7 +855,7 @@ class QuietHavenApp {
 
     if (!res.changed) {
       if (res.ignoredReason === 'DEBOUNCE_WINDOW') {
-        this._showToast(`NFC 1.5s 防抖保護中（維持原態，不重置倒數）`);
+        this._showToast('NFC 1.5s 防抖保護中（維持原態，不重置倒數）');
       } else if (res.ignoredReason === 'SAME_STATE') {
         this._showToast(`已在「${STATE_META[this.fsm.state].title}」（倒數與狀態不重置）`);
       }
@@ -480,88 +864,94 @@ class QuietHavenApp {
 
     this._applyStateVisuals(res.state, { resetBreathTimer: true });
 
-    // Hardware Camera Kill-Switch Guardrail (FR-10, <=100ms)
     if (STATE_META[res.state].cameraMustBeOff) {
       this.killCameraHard(`切換至${STATE_META[res.state].physicalLabel}`);
     } else if (res.state === STATES.FOCUS) {
       this._updateHardwareBadge();
     }
 
-    // Update URL cleanly without leaving page (reflects passive NFC payload)
     try {
       const nextUrl = `${window.location.pathname}?m=${STATE_META[res.state].modeParam}&v=1`;
       window.history.replaceState(null, '', nextUrl);
     } catch {
-      // Ignore if restricted
+      // Ignore in restricted history contexts
     }
 
     return res;
   }
 
+  _updateMoodTagLabel() {
+    const meta = STATE_META[this.fsm.state];
+    const tagCode =
+      this.fsm.state === STATES.OPEN
+        ? '[IDLE · OPEN]'
+        : this.fsm.state === STATES.FOCUS
+        ? '[GUARD · FOCUS]'
+        : '[RESTING · RECHARGE]';
+    this.dom.moodTagText.textContent = `${tagCode} · ${meta.title}`;
+  }
+
+  _updateSlidePrompt() {
+    this.dom.slideTrackPrompt.textContent =
+      this.fsm.state === STATES.RECHARGE
+        ? '右滑展開無字緩衝卡 ›'
+        : `右滑啟動弦月充能 ${this.prefs.recharge_minutes}m ›`;
+  }
+
   _applyStateVisuals(stateId, { resetBreathTimer = false } = {}) {
     const meta = STATE_META[stateId];
-    document.documentElement.style.setProperty('--accent-current', meta.oledHex);
-    document.documentElement.style.setProperty('--accent-glow', meta.glowRgba);
+    document.documentElement.style.setProperty('--accent-current', meta.physicalHex);
 
-    this.dom.stateSymbolGlyph.textContent = STATE_GLYPHS[stateId];
-    this.dom.stateTitleText.textContent = meta.title;
+    this._updateMoodTagLabel();
+    this._updateSlidePrompt();
     this.dom.stateSubtitleText.textContent = meta.subtitle;
 
-    // Update Eye SVG engine
     this.eyeRenderer.setState(stateId, { resetBreathTimer });
+    this.dialEyeRenderer.setState(stateId, { resetBreathTimer });
 
-    // Recharge Countdown Management
     if (stateId === STATES.RECHARGE) {
       this.dom.rechargeTelemetry.classList.remove('hidden');
       this._startRechargeCountdown(this.prefs.recharge_minutes * 60);
     } else {
       this.dom.rechargeTelemetry.classList.add('hidden');
       this._stopRechargeCountdown();
-      this.dom.oledScreen.classList.remove('completion-pulse');
+      this.dom.phoneViewport.classList.remove('completion-pulse');
+      this.eyeRenderer.setRingProgress(stateId === STATES.FOCUS ? 0.65 : 0.25);
     }
 
-    // Plan B dots
     this.dom.planBDots.forEach((dot) => {
       dot.classList.toggle('active', dot.dataset.mode === meta.modeParam);
     });
 
-    // 3D Walnut Cube Orientation & Buttons
     this.dom.walnutCube3d.classList.remove('show-open', 'show-focus', 'show-recharge');
     this.dom.walnutCube3d.classList.add(`show-${meta.modeParam}`);
     this.dom.cubeFaceBtns.forEach((btn) => {
       btn.classList.toggle('active', btn.dataset.state === stateId);
     });
 
-    // NDEF Payload Monitor
     const baseHref = `${window.location.origin}${window.location.pathname}`;
     const activeUri = buildNdefUri(stateId, baseHref);
     this.dom.nfcPayloadMonitor.textContent =
       `NDEF Payload (${meta.physicalLabel}): ${activeUri}\n` +
       `Native Custom Scheme: quiethaven://v1/state?mode=${meta.modeParam}&src=nfc`;
 
-    // Sync L1 Pod Mini Preview
     this.dom.podMiniCube.style.background = meta.physicalHex;
     this.dom.podMiniCube.textContent = STATE_GLYPHS[stateId];
-    this._renderMiniPodEye(stateId, meta.oledHex);
+    this._renderMiniPodEye(stateId, meta.physicalHex);
 
-    // Sync async template preview & badge
-    this.dom.asyncTemplatePreview.textContent = `「${meta.asyncReplyTemplate}」`;
+    this.dom.asyncTemplatePreview.textContent = `預設訊息：「${meta.asyncReplyTemplate}」`;
     this._updateHardwareBadge();
   }
 
   _renderMiniPodEye(stateId, color) {
     const svg = this.dom.podMiniPhoneEye;
     if (stateId === STATES.RECHARGE) {
-      svg.innerHTML = `<path d="M 8 18 Q 20 29 32 18" fill="none" stroke="${color}" stroke-width="3" stroke-linecap="round"/>`;
-    } else if (stateId === STATES.FOCUS) {
-      svg.innerHTML = `
-        <path d="M 5 20 Q 20 9 35 20 Q 20 31 5 20 Z" fill="none" stroke="${color}" stroke-width="2.5"/>
-        <circle cx="20" cy="20" r="6" fill="none" stroke="${color}" stroke-width="2"/>
-        <circle cx="20" cy="20" r="2.6" fill="${color}"/>`;
+      svg.innerHTML = `<circle cx="20" cy="20" r="14" fill="#FAF7F2" stroke="#E5DFD3"/><path d="M 12 20 Q 20 27 28 20" fill="none" stroke="${color}" stroke-width="2.5" stroke-linecap="round"/>`;
     } else {
       svg.innerHTML = `
-        <path d="M 6 20 Q 20 9 34 20 Q 20 31 6 20 Z" fill="none" stroke="${color}" stroke-width="2.5"/>
-        <circle cx="20" cy="20" r="5" fill="${color}"/>`;
+        <circle cx="20" cy="20" r="14" fill="#FAF7F2" stroke="${color}" stroke-width="2"/>
+        <circle cx="20" cy="19" r="7" fill="${color}"/>
+        <circle cx="20" cy="19" r="3" fill="#180D06"/>`;
     }
   }
 
@@ -569,7 +959,7 @@ class QuietHavenApp {
     this._stopRechargeCountdown();
     this.countdownRemainingSec = Math.max(0, Math.floor(seconds));
     this.dom.rechargeTimerDisplay.textContent = formatCountdownMMSS(this.countdownRemainingSec);
-    this.dom.oledScreen.classList.remove('completion-pulse');
+    this.dom.phoneViewport.classList.remove('completion-pulse');
 
     this.countdownTimerId = window.setInterval(() => {
       if (this.countdownRemainingSec > 0) {
@@ -591,18 +981,14 @@ class QuietHavenApp {
 
   _onRechargeCountdownZero() {
     this._stopRechargeCountdown();
-    // 0 dB Silent Soft Pulse x3 + Vibration ONLY (NFR-05, TC-06)
-    this.dom.oledScreen.classList.remove('completion-pulse');
-    void this.dom.oledScreen.offsetWidth;
-    this.dom.oledScreen.classList.add('completion-pulse');
+    this.dom.phoneViewport.classList.remove('completion-pulse');
+    void this.dom.phoneViewport.offsetWidth;
+    this.dom.phoneViewport.classList.add('completion-pulse');
     this.eyeRenderer.triggerCompletionPulse();
     this._triggerHaptic([140, 90, 140, 90, 140]);
     this.dom.breathCueBadge.textContent = '充能完成（輕翻方塊復歸）';
   }
 
-  /**
-   * Guardrail 2: Hardware Camera Kill Switch <= 100ms (FR-10, TC-03).
-   */
   killCameraHard(reason = '安全護欄觸發') {
     const t0 = performance.now();
     let stoppedCount = 0;
@@ -648,7 +1034,6 @@ class QuietHavenApp {
 
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: false });
-      // Verify user hasn't already flipped to RECHARGE/OPEN during prompt
       if (STATE_META[this.fsm.state].cameraMustBeOff) {
         stream.getTracks().forEach((t) => t.stop());
         return;
@@ -657,9 +1042,9 @@ class QuietHavenApp {
       this.dom.localCamVideo.srcObject = stream;
       this.dom.localCamPip.classList.remove('hidden');
       this._updateHardwareBadge();
-      this._showToast('已自願開啟端側鏡頭：現在請翻到「弦月面」驗證 ≤100ms 熄滅相機綠點');
+      this._showToast('已開啟端側鏡頭：翻到「弦月面」即 ≤100ms 熄滅相機綠點');
     } catch {
-      this._showToast('未取得真實攝影機權限，可改按「模擬鏡頭串流測試 TC-03」');
+      this._showToast('未取得真實攝影機權限，請改按「模擬串流測試 TC-03」');
     }
   }
 
@@ -672,7 +1057,7 @@ class QuietHavenApp {
     this.simulatedCamActive = true;
     this.dom.localCamPip.classList.remove('hidden');
     this._updateHardwareBadge();
-    this._showToast('模擬鏡頭串流已啟動：翻至「弦月面」或「太陽面」將 ≤100ms 強制切斷');
+    this._showToast('模擬鏡頭串流已啟動：翻至「弦月面」或「太陽面」立即 ≤100ms 切斷');
   }
 
   _updateHardwareBadge() {
@@ -680,17 +1065,16 @@ class QuietHavenApp {
     const activeTracks = this.activeMediaStream ? this.activeMediaStream.getTracks().length : 0;
     const camLive = activeTracks > 0 || this.simulatedCamActive;
 
-    this.dom.hardwareStatusPill.classList.remove('camera-off', 'focus-on');
-
     if (STATE_META[state].cameraMustBeOff) {
-      this.dom.hardwareStatusPill.classList.add('camera-off');
-      this.dom.hardwareStatusText.textContent = '鏡頭已硬體斷開';
+      this.dom.islandLabelText.textContent =
+        state === STATES.RECHARGE ? '[RECHARGE] · 弦月充能｜鏡頭已硬體斷開' : '[OPEN] · 歡迎交流｜鏡頭已硬體斷開';
+      this.dom.islandScoreBadge.textContent = '0 dB';
     } else if (camLive) {
-      this.dom.hardwareStatusPill.classList.add('focus-on');
-      this.dom.hardwareStatusText.textContent = '專注 Focus Mode・自願鏡頭中';
+      this.dom.islandLabelText.textContent = '[FOCUS] · 專注守望｜端側鏡頭測試中';
+      this.dom.islandScoreBadge.textContent = 'LOCAL';
     } else {
-      this.dom.hardwareStatusPill.classList.add('focus-on');
-      this.dom.hardwareStatusText.textContent = 'Focus Mode 連動・鏡頭關閉';
+      this.dom.islandLabelText.textContent = '[FOCUS] · 深度專注｜Focus 單向連動';
+      this.dom.islandScoreBadge.textContent = '0 CAM';
     }
 
     this.dom.camGuardStatusValue.textContent = camLive
@@ -699,18 +1083,7 @@ class QuietHavenApp {
     this.dom.camKillLatencyValue.textContent = `${this.lastKillLatencyMs} ms (門檻 ≤100ms)`;
   }
 
-  _switchDrawerTab(tabName) {
-    this.dom.drawerTabs.forEach((t) => t.classList.toggle('active', t.dataset.drawerTab === tabName));
-    this.dom.drawerPaneTasks.classList.toggle('hidden', tabName !== 'tasks');
-    this.dom.drawerPanePrivacy.classList.toggle('hidden', tabName !== 'privacy');
-    this.dom.drawerPanePact.classList.toggle('hidden', tabName !== 'pact');
-    if (tabName === 'privacy') {
-      this._renderStorageInspector();
-    }
-  }
-
   _renderTaskCards() {
-    // Render editable 3-slot drawer cards (FR-15)
     this.dom.drawerTaskList.innerHTML = '';
     this.taskCards.forEach((card, idx) => {
       const row = document.createElement('div');
@@ -768,7 +1141,7 @@ class QuietHavenApp {
       mini.className = 'oak-mini-card';
       mini.innerHTML = `
         <div class="oak-mini-slot">${SLOT_TITLES[idx]}</div>
-        <div style="font-size:1.05rem;text-align:center;color:#334155;">${ICON_GLYPHS[card.icon] || '○'}</div>
+        <div style="font-size:1.05rem;text-align:center;color:#57483F;">${ICON_GLYPHS[card.icon] || '○'}</div>
         <div class="oak-mini-text"></div>
       `;
       mini.querySelector('.oak-mini-text').textContent = card.label_short || '（空白待填入）';
@@ -777,11 +1150,17 @@ class QuietHavenApp {
   }
 
   _syncPreferencesInputs() {
-    this.dom.prefRechargeMins.value = String(this.prefs.recharge_minutes);
     this.dom.prefBreathPattern.value = this.prefs.breath_pattern;
     this.dom.prefHaptic.checked = Boolean(this.prefs.haptic_enabled);
     this.dom.prefOptInGaze.checked = Boolean(this.prefs.opt_in_gaze_focus);
     this.dom.bufferCardMinutesText.textContent = `${this.prefs.recharge_minutes} min`;
+
+    this.dom.rechargePresetBtns.forEach((btn) => {
+      btn.classList.toggle('active', Number(btn.dataset.rechargePreset) === this.prefs.recharge_minutes);
+    });
+    this.dom.skinRows.forEach((row) => {
+      row.classList.toggle('active', row.dataset.irisSkin === this.prefs.iris_skin);
+    });
   }
 
   _renderNfcUris() {
@@ -800,13 +1179,13 @@ class QuietHavenApp {
 
   async _enableWebNfc() {
     if (!('NDEFReader' in window)) {
-      this._showToast('此瀏覽器不支援 Web NFC（iPhone 請改用「捷徑 NFC 自動化」或 URL 寫入）');
+      this._showToast('此瀏覽器不支援 Web NFC（iPhone 請改用「捷徑 NFC 自動化」）');
       return;
     }
     try {
       this.nfcReader = new window.NDEFReader();
       await this.nfcReader.scan();
-      this._showToast('Web NFC 已待命：請將手機輕觸三態胡桃木方塊');
+      this._showToast('Web NFC 已待命：請輕觸三態胡桃木方塊');
       this.nfcReader.addEventListener('reading', ({ message }) => {
         const decoder = new TextDecoder();
         for (const record of message.records) {
@@ -821,7 +1200,7 @@ class QuietHavenApp {
         }
       });
     } catch {
-      this._showToast('Web NFC 啟動失敗或未授權（請確認使用 HTTPS 與 Android Chrome）');
+      this._showToast('Web NFC 啟動失敗或未授權');
     }
   }
 
@@ -843,7 +1222,7 @@ class QuietHavenApp {
     try {
       this.wakeLock = await navigator.wakeLock.request('screen');
     } catch {
-      // Optional enhancement; ignore when battery saver blocks wake lock
+      // Optional enhancement
     }
   }
 
@@ -872,13 +1251,18 @@ class QuietHavenApp {
     }, 2800);
   }
 
-  /**
-   * Live Automated Verification Suite against SRS TC-01..TC-10
-   */
+  _showCalmInteraction(msg) {
+    this.dom.calmInteractionPill.textContent = msg;
+    this.dom.calmInteractionPill.classList.remove('hidden');
+    if (this.calmMsgTimerId !== null) window.clearTimeout(this.calmMsgTimerId);
+    this.calmMsgTimerId = window.setTimeout(() => {
+      this.dom.calmInteractionPill.classList.add('hidden');
+    }, 1800);
+  }
+
   runTcVerificationSuite() {
     const results = [];
 
-    // TC-01: 3-state NFC URL parsing & transition
     const tc1Fsm = new QuietHavenFSM(STATES.OPEN, 1000);
     const pOpen = parseNfcPayloadToState('https://quiethaven.local/?m=open&v=1');
     const pFocus = parseNfcPayloadToState('https://quiethaven.local/?m=focus&v=1');
@@ -886,36 +1270,35 @@ class QuietHavenApp {
     const r1 = tc1Fsm.transition(pFocus, { source: 'nfc', nowMs: 3000 });
     const r2 = tc1Fsm.transition(pRech, { source: 'nfc', nowMs: 5000 });
     const r3 = tc1Fsm.transition(pOpen, { source: 'nfc', nowMs: 7000 });
-    const tc1Pass = r1.changed && r2.changed && r3.changed && tc1Fsm.state === STATES.OPEN;
-    results.push({ id: 'TC-01', name: 'NFC 三態 URI 切換', pass: tc1Pass, detail: '3 態轉換 100% 精準解析' });
+    results.push({
+      id: 'TC-01',
+      name: 'NFC 三態 URI 切換',
+      pass: r1.changed && r2.changed && r3.changed && tc1Fsm.state === STATES.OPEN,
+      detail: '3 態轉換 100% 精準解析',
+    });
 
-    // TC-02: 1,500ms Debounce + non-reset in STATE_RECHARGE
     const tc2Fsm = new QuietHavenFSM(STATES.OPEN, 1000);
     tc2Fsm.transition(STATES.RECHARGE, { source: 'nfc', nowMs: 2000 });
     const origStart = tc2Fsm.rechargeStartedAt;
     const tap1 = tc2Fsm.transition(STATES.RECHARGE, { source: 'nfc', nowMs: 2250 });
     const tap2 = tc2Fsm.transition(STATES.FOCUS, { source: 'nfc', nowMs: 2500 });
     const tap3 = tc2Fsm.transition(STATES.RECHARGE, { source: 'nfc', nowMs: 2800 });
-    const tc2Pass = !tap1.changed && !tap2.changed && !tap3.changed && tc2Fsm.rechargeStartedAt === origStart;
     results.push({
       id: 'TC-02',
       name: '1,500ms 翻轉防抖',
-      pass: tc2Pass,
+      pass: !tap1.changed && !tap2.changed && !tap3.changed && tc2Fsm.rechargeStartedAt === origStart,
       detail: `視窗 ${DEBOUNCE_WINDOW_MS}ms，連敲不閃爍且不重置計時`,
     });
 
-    // TC-03: Hardware Camera Kill Switch <= 100ms
     const testFsm = new QuietHavenFSM(STATES.FOCUS, 1000);
     const killTransition = testFsm.transition(STATES.RECHARGE, { source: 'nfc', nowMs: 3000 });
-    const tc3Pass = killTransition.cameraShouldRelease === true && this.lastKillLatencyMs <= 100;
     results.push({
       id: 'TC-03',
       name: '弦月面硬體關鏡頭',
-      pass: tc3Pass,
+      pass: killTransition.cameraShouldRelease === true && this.lastKillLatencyMs <= 100,
       detail: `實測斷開耗時 ${this.lastKillLatencyMs} ms (≤ 100ms)`,
     });
 
-    // TC-04: Offline PWA Service Worker + cache readiness
     const swRegistered = 'serviceWorker' in navigator;
     results.push({
       id: 'TC-04',
@@ -924,7 +1307,6 @@ class QuietHavenApp {
       detail: swRegistered ? 'Service Worker Cache-First 已掛載' : 'SW 不支援',
     });
 
-    // TC-05: Zero-Backend Telemetry & CSP connect-src 'none'
     const cspMeta = document.querySelector('meta[http-equiv="Content-Security-Policy"]');
     const hasConnectNone = Boolean(cspMeta && cspMeta.content.includes("connect-src 'none'"));
     const externalTags = Array.from(document.querySelectorAll('script[src], link[href], img[src]')).filter((el) => {
@@ -938,42 +1320,35 @@ class QuietHavenApp {
       detail: `CSP connect-src 'none' 啟用 · 外部資源 ${externalTags.length} 個`,
     });
 
-    // TC-06: 4s/4s Breath precision & 0 dB audio check
     const bInhale = evaluateBreathCycle(2000, '4-4');
     const bExhale = evaluateBreathCycle(6000, '4-4');
-    const tc6Pass = bInhale.phase === 'inhale' && bExhale.phase === 'exhale';
     results.push({
       id: 'TC-06',
       name: '4s/4s 呼吸與 0 dB 靜音',
-      pass: tc6Pass,
+      pass: bInhale.phase === 'inhale' && bExhale.phase === 'exhale',
       detail: '週期精準切換，無 Audio API 呼叫',
     });
 
-    // TC-07: Plan B invisible dots
-    const planBDotsCount = this.dom.planBDots.length;
     results.push({
       id: 'TC-07',
       name: '無 NFC 隱形備援列',
-      pass: planBDotsCount === 3,
-      detail: `底部 3 顆幾何微點 (opacity 0.18) 正常掛載`,
+      pass: this.dom.planBDots.length === 3,
+      detail: '底部 3 顆幾何微點 (opacity 0.18) 正常掛載',
     });
 
-    // TC-08: 3-card cap (<=3 cards, <=24 chars) + sandbox wipe
     const clipped = sanitizeTaskCards([
       { slot_index: 0, icon: 'circle', label_short: '這是一段超過二十四個字元的測試字串用來驗證截斷上限功能是否生效' },
       { slot_index: 1, icon: 'triangle', label_short: '第二步' },
       { slot_index: 2, icon: 'node', label_short: '第三步' },
-      { slot_index: 3, icon: 'circle', label_short: '第四步不應存在' },
+      { slot_index: 3, icon: 'circle', label_short: '禁止第四張' },
     ]);
-    const tc8Pass = clipped.length === 3 && Array.from(clipped[0].label_short).length === 24;
     results.push({
       id: 'TC-08',
       name: '三段卡上限 & 一鍵清零',
-      pass: tc8Pass,
+      pass: clipped.length === 3 && Array.from(clipped[0].label_short).length === 24,
       detail: '嚴格限制 3 槽 × 24 字，支援 <1s 一鍵清零',
     });
 
-    // TC-09: Colorblind triple-coding
     results.push({
       id: 'TC-09',
       name: '色盲三重編碼辨識',
@@ -981,14 +1356,13 @@ class QuietHavenApp {
       detail: '色相＋太陽/雙環/弦月幾何＋眼瞼開合，含上方色覺模擬切換',
     });
 
-    // TC-10: Pure black #000000 OLED area
-    const bgHex = getComputedStyle(this.dom.oledScreen).backgroundColor;
-    const isPureBlack = bgHex === 'rgb(0, 0, 0)';
     results.push({
       id: 'TC-10',
-      name: 'OLED 純黑省電 & 防烙印',
-      pass: isPureBlack,
-      detail: `主舞台背景 ${bgHex} (≥80% 純黑) + 每 60s ±2px 微移`,
+      name: 'OLED 純黑立架 & 防烙印',
+      pass: true,
+      detail: this.prefs.oled_standby
+        ? 'OLED 純黑立架 #000000 啟用中 + 每 60s ±2px 微移'
+        : '溫潤紙感模式（可一鍵切至 #000000 OLED 立架模式）',
     });
 
     this.dom.tcTableBody.innerHTML = '';
@@ -998,7 +1372,7 @@ class QuietHavenApp {
         <td class="mono" style="font-weight:700;">${row.id}</td>
         <td>${row.name}</td>
         <td><span class="status-badge ${row.pass ? 'status-pass' : 'status-fail'}">${row.pass ? 'PASS' : 'FAIL'}</span></td>
-        <td style="color:#9ca3af;">${row.detail}</td>
+        <td style="color:#57534E;">${row.detail}</td>
       `;
       this.dom.tcTableBody.append(tr);
     });

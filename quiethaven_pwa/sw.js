@@ -3,7 +3,7 @@
  * Ensures 100% functionality in Airplane Mode (FR-12, NFR-07, TC-04) with 0 external requests.
  */
 
-const CACHE_NAME = 'quiethaven-oled-v1';
+const CACHE_NAME = 'quiethaven-abyss-v2';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -13,9 +13,9 @@ const CORE_ASSETS = [
   './eye.js',
   './app.js',
   './manifest.webmanifest',
-  './icon.svg',
-  './icon-192.png',
-  './icon-512.png',
+  './icon.png',
+  './favicon.png',
+  './apple-touch-icon.png',
 ];
 
 self.addEventListener('install', (event) => {
@@ -39,12 +39,10 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET') return;
 
   const url = new URL(req.url);
-  // Guardrail 1: Never proxy or fetch third-party external origins
   if (url.origin !== self.location.origin) {
     return;
   }
 
-  // Strip query parameters like ?m=open&v=1 when looking up cached index.html
   if (req.mode === 'navigate' || url.pathname.endsWith('/') || url.pathname.endsWith('/index.html')) {
     event.respondWith(
       caches.match('./index.html').then((cached) => cached || fetch(req))

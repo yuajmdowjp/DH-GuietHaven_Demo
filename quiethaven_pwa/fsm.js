@@ -20,6 +20,7 @@ export const MAX_TASK_CARDS = 3;
 export const MAX_TASK_LABEL_LEN = 24;
 export const ALLOWED_RECHARGE_MINUTES = Object.freeze([5, 10, 15]);
 export const ALLOWED_BREATH_PATTERNS = Object.freeze(['4-4', '4-7-8']);
+export const ALLOWED_IRIS_SKINS = Object.freeze(['classic_amber', 'cosmic_nebula', 'mecha_gold']);
 
 export const STORAGE_KEYS = Object.freeze({
   PREFERENCES: 'qh_preferences',
@@ -88,6 +89,8 @@ export function createDefaultPreferences() {
     breath_pattern: '4-4',
     opt_in_gaze_focus: false, // Guardrail 3: Strictly false by default
     haptic_enabled: true,
+    iris_skin: 'classic_amber',
+    oled_standby: false,
   };
 }
 
@@ -115,11 +118,17 @@ export function sanitizePreferences(raw) {
     ? raw.breath_pattern
     : defaults.breath_pattern;
 
+  const iris_skin = ALLOWED_IRIS_SKINS.includes(raw.iris_skin)
+    ? raw.iris_skin
+    : defaults.iris_skin;
+
   return {
     recharge_minutes,
     breath_pattern,
     opt_in_gaze_focus: Boolean(raw.opt_in_gaze_focus),
     haptic_enabled: raw.haptic_enabled === undefined ? defaults.haptic_enabled : Boolean(raw.haptic_enabled),
+    iris_skin,
+    oled_standby: Boolean(raw.oled_standby),
   };
 }
 
