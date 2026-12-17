@@ -68,12 +68,13 @@ final class LiveActivityManager: ObservableObject {
         }
     }
 
-    func startFocusActivity(modeTitle: String) {
+    func startFocusActivity(modeTitle: String, irisStyleId: String = "classic_amber") {
         AbyssGazeSharedState.saveSnapshot(
             mood: "IDLE",
             modeTitle: modeTitle,
             focusScore: 100,
-            statusText: "專注守護進行中"
+            statusText: "專注守護進行中",
+            irisStyleId: irisStyleId
         )
         WidgetCenter.shared.reloadAllTimelines()
 
@@ -92,6 +93,7 @@ final class LiveActivityManager: ObservableObject {
             focusModeTitle: modeTitle,
             sessionStartDate: Date()
         )
+        let sbNonce = AbyssStandByEngine.loadState().launchNonce
         let state = AbyssGazeActivityAttributes.ContentState(
             mood: "IDLE",
             focusScore: 100,
@@ -101,7 +103,9 @@ final class LiveActivityManager: ObservableObject {
             yawDeg: 0.0,
             pitchDeg: 0.0,
             angerLevel: 1,
-            distractedSince: nil
+            distractedSince: nil,
+            irisStyleId: irisStyleId,
+            launchNonce: sbNonce
         )
         let content = ActivityContent(state: state, staleDate: nil)
         do {
@@ -128,6 +132,8 @@ final class LiveActivityManager: ObservableObject {
         pitchDeg: Double = 0.0,
         angerLevel: Int = 1,
         distractedSince: Date? = nil,
+        irisStyleId: String = "classic_amber",
+        speechForStage: (@MainActor (Int) -> String)? = nil,
         onEscalatedStage: (@MainActor (Int) -> Void)? = nil,
         shouldKeepBackgroundReAlerting: (@MainActor () -> Bool)? = nil,
         angleProvider: (@MainActor () -> (yaw: Double, pitch: Double))? = nil
@@ -139,7 +145,8 @@ final class LiveActivityManager: ObservableObject {
             statusText: speechBubble,
             yawDeg: yawDeg,
             pitchDeg: pitchDeg,
-            angerLevel: angerLevel
+            angerLevel: angerLevel,
+            irisStyleId: irisStyleId
         )
         WidgetCenter.shared.reloadAllTimelines()
 
@@ -153,6 +160,7 @@ final class LiveActivityManager: ObservableObject {
         let initialStage = min(4, max(1, angerLevel))
         let initialText = isAngryAlert ? escalatedText(base: speechBubble, angerLevel: initialStage) : speechBubble
         let activeSince = isAngryAlert ? (distractedSince ?? Date()) : nil
+        let sbNonce = AbyssStandByEngine.loadState().launchNonce
         let initialState = AbyssGazeActivityAttributes.ContentState(
             mood: mood,
             focusScore: focusScore,
@@ -162,7 +170,9 @@ final class LiveActivityManager: ObservableObject {
             yawDeg: yawDeg,
             pitchDeg: pitchDeg,
             angerLevel: initialStage,
-            distractedSince: activeSince
+            distractedSince: activeSince,
+            irisStyleId: irisStyleId,
+            launchNonce: sbNonce
         )
         let content = ActivityContent(state: initialState, staleDate: nil)
 
@@ -207,16 +217,28 @@ final class LiveActivityManager: ObservableObject {
 
                     let angles = angleProvider?() ?? (yaw: yawDeg, pitch: pitchDeg)
                     onEscalatedStage?(step.level)
-                    let text = self.escalatedText(base: speechBubble, angerLevel: step.level)
-                    AbyssGazeSharedState.saveSnapshot(
-                        mood: mood,
-                        modeTitle: modeTitle,
-                        focusScore: focusScore,
-                        statusText: text,
-                        yawDeg: angles.yaw,
-                        pitchDeg: angles.pitch,
-                        angerLevel: step.level
-                    )
+                    let baseForStage = speechForStage?(step.level) ?? speechBubble
+                    let text = self.escalatedText(base: baseForStage, angerLevel: step.level)
+                    var standBy = AbyssStandByEngine.loadState()
+                    if standBy.phase == .angry {
+                        standBy.angerLevel = step.level
+                        standBy.speechBubble = text
+                        standBy.yawDeg = angles.yaw
+                        standBy.pitchDeg = angles.pitch
+                        standBy.modeTitle = "抓包生氣 Lv.\(step.level)"
+                        standBy.updatedAt = Date()
+                        AbyssStandByEngine.saveState(standBy)
+                    } else {
+                        AbyssGazeSharedState.saveSnapshot(
+                            mood: mood,
+                            modeTitle: modeTitle,
+                            focusScore: focusScore,
+                            statusText: text,
+                            yawDeg: angles.yaw,
+                            pitchDeg: angles.pitch,
+                            angerLevel: step.level
+                        )
+                    }
                     WidgetCenter.shared.reloadAllTimelines()
 
                     let refreshState = AbyssGazeActivityAttributes.ContentState(
@@ -228,7 +250,9 @@ final class LiveActivityManager: ObservableObject {
                         yawDeg: angles.yaw,
                         pitchDeg: angles.pitch,
                         angerLevel: step.level,
-                        distractedSince: activeSince
+                        distractedSince: activeSince,
+                        irisStyleId: irisStyleId,
+                        launchNonce: standBy.launchNonce
                     )
                     let marks = String(repeating: "💢", count: min(3, step.level))
                     let refreshAlert = AlertConfiguration(
@@ -248,29 +272,52 @@ final class LiveActivityManager: ObservableObject {
         }
     }
 
-    func endFocusActivity(avgScore: Double) {
+    func scheduleForgivenessReturnReminder(afterSeconds: TimeInterval = 90) {
+        guard !ProcessInfo.processInfo.arguments.contains("-uiTesting") else { return }
+        let center = UNUserNotificationCenter.current()
+        center.removePendingNotificationRequests(withIdentifiers: ["abyss_forgiveness_end"])
+        center.getNotificationSettings { settings in
+            guard settings.authorizationStatus == .authorized || settings.authorizationStatus == .provisional else {
+                return
+            }
+            let content = UNMutableNotificationContent()
+            content.title = "豁免時間到囉"
+            content.body = "90 秒緊急暫離結束，回來繼續守護專注契約！"
+            content.sound = nil
+            content.interruptionLevel = .timeSensitive
+            let trigger = UNTimeIntervalNotificationTrigger(timeInterval: max(5, afterSeconds), repeats: false)
+            let req = UNNotificationRequest(identifier: "abyss_forgiveness_end", content: content, trigger: trigger)
+            center.add(req, withCompletionHandler: nil)
+        }
+    }
+
+    func endFocusActivity(avgScore: Double, aborted: Bool = false, irisStyleId: String = "classic_amber") {
         cancelBackgroundAlertLoop()
+        let moodStr = aborted ? "IDLE" : "JOYFUL"
+        let status = aborted ? "本次契約已中斷" : "契約完成，來摸頭領賞吧！"
         AbyssGazeSharedState.saveSnapshot(
-            mood: "JOYFUL",
+            mood: moodStr,
             modeTitle: "待機陪伴",
             focusScore: Int(avgScore.rounded()),
-            statusText: "專注完成，休息一下吧！",
+            statusText: status,
             yawDeg: 0,
             pitchDeg: 0,
-            angerLevel: 1
+            angerLevel: 1,
+            irisStyleId: irisStyleId
         )
         WidgetCenter.shared.reloadAllTimelines()
 
         let activities = Activity<AbyssGazeActivityAttributes>.activities
         let finalState = AbyssGazeActivityAttributes.ContentState(
-            mood: "JOYFUL",
+            mood: moodStr,
             focusScore: Int(avgScore.rounded()),
-            speechBubble: "太棒了，專注場次圓滿結束！",
+            speechBubble: aborted ? "下次我們再一起完成！" : "契約達成！快回來摸頭領賞",
             isAngryAlert: false,
             bounceUp: false,
             yawDeg: 0,
             pitchDeg: 0,
-            angerLevel: 1
+            angerLevel: 1,
+            irisStyleId: irisStyleId
         )
         for activity in activities {
             Task {
@@ -278,6 +325,6 @@ final class LiveActivityManager: ObservableObject {
             }
         }
         currentActivity = nil
-        liveActivityStatusText = "已結束"
+        liveActivityStatusText = aborted ? "契約中斷" : "契約圓滿完成"
     }
 }

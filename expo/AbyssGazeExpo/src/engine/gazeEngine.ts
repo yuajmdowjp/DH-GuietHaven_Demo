@@ -355,3 +355,780 @@ export function getCoolingAngerLevel(peakAnger: number, recoveryProgress: number
   const remaining = Math.max(0, 1 - Math.max(0, Math.min(1, recoveryProgress)));
   return Math.max(1, Math.min(clampedPeak, Math.ceil(remaining * clampedPeak)));
 }
+
+export type DistractionTrigger = 'appSwitch' | 'deskPickup' | 'whitelistViolation' | 'gazeAway';
+
+export type IrisSkinId = 'classic_amber' | 'cosmic_nebula' | 'mecha_gold';
+export type PersonalityId = 'drill_sergeant' | 'tsundere_supervisor' | 'gentle_mentor';
+
+export interface IrisSkinMeta {
+  id: IrisSkinId;
+  title: string;
+  requirementText: string;
+  requiredMinutes: number;
+}
+
+export const IRIS_CATALOG: readonly IrisSkinMeta[] = [
+  { id: 'classic_amber', title: '經典琥珀', requirementText: '初始契約贈禮', requiredMinutes: 0 },
+  { id: 'cosmic_nebula', title: '深海星雲', requirementText: '累積 60m 或連勝 3 天', requiredMinutes: 60 },
+  { id: 'mecha_gold', title: '機械金瞳', requirementText: '累積 180m（零破戒通關）', requiredMinutes: 180 },
+];
+
+export const PERSONALITY_OPTIONS: readonly { id: PersonalityId; title: string }[] = [
+  { id: 'drill_sergeant', title: '毒舌教官' },
+  { id: 'tsundere_supervisor', title: '傲嬌監督' },
+  { id: 'gentle_mentor', title: '溫柔伴讀' },
+];
+
+export function getTriggerKindForReason(reason: string): DistractionTrigger {
+  if (reason.includes('切換')) return 'appSwitch';
+  if (reason.includes('拿起') || reason.includes('移動')) return 'deskPickup';
+  if (reason.includes('閱讀軟體')) return 'whitelistViolation';
+  return 'gazeAway';
+}
+
+export function getDynamicSpeechBubble(
+  trigger: DistractionTrigger,
+  angerLevel: number,
+  distractionCount: number,
+  hourOfDay: number,
+  personality: PersonalityId = 'tsundere_supervisor',
+  taskTitle?: string
+): string {
+  const clampedAnger = Math.min(4, Math.max(1, Math.round(angerLevel)));
+  const isLateNight = hourOfDay >= 23 || hourOfDay < 5;
+  const cleanGoal = taskTitle?.trim() ?? '';
+
+  if (cleanGoal.length > 0 && clampedAnger <= 2) {
+    if (personality === 'drill_sergeant') {
+      return trigger === 'deskPickup'
+        ? `放回手機！你的【${cleanGoal}】還沒達標！`
+        : `別想逃避【${cleanGoal}】！視線立刻歸位！`;
+    }
+    if (personality === 'gentle_mentor') {
+      return `先回來顧著【${cleanGoal}】好嗎，我在這裡陪你`;
+    }
+    if (trigger === 'appSwitch') {
+      return `為了滑這幾秒手機，要放著【${cleanGoal}】不管嗎？`;
+    }
+    return trigger === 'deskPickup'
+      ? `別碰手機，【${cleanGoal}】還在等著你收尾`
+      : `才看一眼就走神？【${cleanGoal}】還沒結束呢`;
+  }
+
+  if (personality === 'drill_sergeant') {
+    if (clampedAnger >= 4) return '全軍集合！給我滑動撫摸消氣！';
+    if (clampedAnger === 3) return `偷懶第 ${Math.max(1, distractionCount)} 次！手給我動起來！`;
+    if (trigger === 'deskPickup') return '誰準你拿手機的！立刻放回！';
+    return isLateNight ? '別在深夜當逃兵，快滾回來！' : '視線歸位！現在立刻回來！';
+  }
+
+  if (personality === 'gentle_mentor') {
+    if (clampedAnger >= 4) return '我有點著急了，回來輕輕撫摸好嗎';
+    if (clampedAnger === 3) return '已經離開一下囉，滑動安撫我吧';
+    if (trigger === 'deskPickup') return '先把手機放回桌上深呼吸喔';
+    return isLateNight ? '夜深了，專心收尾早點休息吧' : '別分心太久，我們繼續一起努力';
+  }
+
+  if (clampedAnger >= 4) {
+    if (isLateNight) return '都深夜了，快摸我結束去睡';
+    return distractionCount >= 3 ? '別再滑了！快來摸我消氣' : '氣到發抖了！快撫摸消氣';
+  }
+
+  if (clampedAnger === 3) {
+    if (trigger === 'deskPickup') return '放下手機！回來摸我消氣';
+    if (distractionCount >= 2) return `第 ${distractionCount} 次破戒，必須撫摸了`;
+    return '盯緊沒用啦，快滑動消氣';
+  }
+
+  switch (trigger) {
+    case 'deskPickup':
+      if (clampedAnger === 2) return '手放開！別再拿起手機';
+      return distractionCount >= 2 ? '手又癢啦？快放回桌上' : '抓到拿起手機囉';
+    case 'whitelistViolation':
+      return clampedAnger >= 2 ? '這不在閱讀白名單裡' : '禁止開分心軟體喔';
+    case 'appSwitch':
+      if (isLateNight && clampedAnger === 1) return '深夜偷滑最傷神，快回來';
+      if (clampedAnger === 2) return '超過 5.8 秒囉，快切回';
+      return distractionCount >= 2 ? `又切出去！第 ${distractionCount} 次抓包` : '偷看會加罰，快回來專注';
+    case 'gazeAway':
+      if (isLateNight) return '累了就合眼歇息，別發呆';
+      return clampedAnger >= 2 ? '眼神跑太遠囉，快回來看' : '眼神飄走囉，回來盯書本';
+  }
+}
+
+export function buildGoalReflectionReason(
+  baseReason: string,
+  taskTitle?: string,
+  shortDistractedSec = 10
+): string {
+  const cleanGoal = taskTitle?.trim() ?? '';
+  if (!cleanGoal) return baseReason;
+  return `為了滑這 ${shortDistractedSec} 秒手機，要放著【${cleanGoal}】不管嗎？（${baseReason}）`;
+}
+
+export function getSelfRestraintPraise(personality: PersonalityId, taskTitle?: string): string {
+  const cleanGoal = taskTitle?.trim() ?? '';
+  const suffix = cleanGoal ? `，我們繼續守著【${cleanGoal}】` : '';
+  switch (personality) {
+    case 'drill_sergeant':
+      return `算你懸崖勒馬！克制住了就繼續前進 👀${suffix}`;
+    case 'gentle_mentor':
+      return `太棒了，剛拿起來就自己放回去了，繼續加油 👀${suffix}`;
+    default:
+      return `算你克制住了，繼續加油 👀${suffix}`;
+  }
+}
+
+export function getNoteResonanceWhisper(personality: PersonalityId): string {
+  switch (personality) {
+    case 'drill_sergeant':
+      return '筆記速度不錯，繼續保持這個節奏 👀';
+    case 'gentle_mentor':
+      return '有看到你在認真翻頁作筆記喔，陪著你呢 💛';
+    default:
+      return '哼…有看到你在認真翻書做筆記啦 📖';
+  }
+}
+
+export interface FocusSessionRecord {
+  id: string;
+  taskTitle: string;
+  modeId: FocusMode;
+  modeTitle: string;
+  targetMinutes: number;
+  actualMinutes: number;
+  completionStatus: 'COMPLETED' | 'ABORTED';
+  averageFocusScore: number;
+  distractionCount: number;
+  xpEarned: number;
+  createdAtIso: string;
+}
+
+export interface AbyssUserProfile {
+  streakDays: number;
+  lastCompletedDayKey: string | null;
+  totalFocusMinutes: number;
+  bondXp: number;
+  weeklyForgivenessPasses: number;
+  forgivenessWeekKey: string | null;
+  equippedIrisId: IrisSkinId;
+  unlockedIrisIds: IrisSkinId[];
+  personalityId: PersonalityId;
+  lastActiveSessionAtIso: string | null;
+  sessionHistory: FocusSessionRecord[];
+}
+
+export const PRESET_DURATIONS_MIN = [15, 25, 45, 90] as const;
+export const MAX_WEEKLY_FORGIVENESS_PASSES = 2;
+export const BLINK_BREAK_SECONDS = 60;
+export const FORGIVENESS_WINDOW_SECONDS = 90;
+export const DROWSY_ABSENCE_MS = 3 * 24 * 3600 * 1000;
+
+export class FocusHeadResonanceDetector {
+  private samples: { yaw: number; tsMs: number }[] = [];
+  private lastTriggeredMs = 0;
+
+  reset(): void {
+    this.samples = [];
+    this.lastTriggeredMs = 0;
+  }
+
+  ingest(
+    yawDeg: number,
+    gazeState: GazeState,
+    isResting: boolean,
+    isDistractedLock: boolean,
+    nowMs = Date.now()
+  ): boolean {
+    if (gazeState !== 'FOCUSED' || isResting || isDistractedLock) {
+      this.samples = [];
+      return false;
+    }
+    this.samples.push({ yaw: yawDeg, tsMs: nowMs });
+    this.samples = this.samples.filter((s) => nowMs - s.tsMs <= 2800);
+    if (this.samples.length < 5) return false;
+    if (nowMs - this.lastTriggeredMs < 10000) return false;
+
+    let cumulativeTravel = 0;
+    let directionReversals = 0;
+    let prevSign = 0;
+
+    for (let i = 1; i < this.samples.length; i += 1) {
+      const delta = this.samples[i].yaw - this.samples[i - 1].yaw;
+      cumulativeTravel += Math.abs(delta);
+      if (Math.abs(delta) >= 1.8) {
+        const sign = delta > 0 ? 1 : -1;
+        if (prevSign !== 0 && sign !== prevSign) {
+          directionReversals += 1;
+        }
+        prevSign = sign;
+      }
+    }
+
+    if (cumulativeTravel >= 12.0 && directionReversals >= 2) {
+      this.lastTriggeredMs = nowMs;
+      this.samples = [];
+      return true;
+    }
+    return false;
+  }
+}
+
+export function buildReflectiveNarrative(
+  profile: AbyssUserProfile,
+  latestRecord?: FocusSessionRecord | null,
+  now = new Date()
+): string {
+  const records = profile.sessionHistory ?? [];
+  const personality = profile.personalityId;
+
+  const isLateHour = (iso: string) => {
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return false;
+    const hr = d.getHours();
+    return hr >= 23 || hr < 5;
+  };
+  const isEarlyHour = (iso: string) => {
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return false;
+    const hr = d.getHours();
+    return hr >= 5 && hr < 9;
+  };
+
+  let consecutiveLate = 0;
+  for (let i = 0; i < records.length; i += 1) {
+    if (records[i].completionStatus === 'COMPLETED' && isLateHour(records[i].createdAtIso)) {
+      consecutiveLate += 1;
+    } else {
+      break;
+    }
+  }
+  const effectiveLate =
+    latestRecord && latestRecord.completionStatus === 'COMPLETED' && consecutiveLate >= 2
+      ? consecutiveLate
+      : now.getHours() >= 23 || now.getHours() < 5
+        ? Math.max(consecutiveLate, latestRecord ? 2 : 0)
+        : consecutiveLate;
+
+  if (effectiveLate >= 2) {
+    switch (personality) {
+      case 'drill_sergeant':
+        return `已經連續 ${effectiveLate} 個深夜一起硬撐了，收隊補眠去吧`;
+      case 'gentle_mentor':
+        return `已經連續 ${effectiveLate} 個晚上陪你在深夜搶進度了，快去休息 🌙`;
+      default:
+        return `已經連續 ${effectiveLate} 個晚上跟你在深夜搶進度了，快去休息`;
+    }
+  }
+
+  let consecutiveEarly = 0;
+  for (let i = 0; i < records.length; i += 1) {
+    if (records[i].completionStatus === 'COMPLETED' && isEarlyHour(records[i].createdAtIso)) {
+      consecutiveEarly += 1;
+    } else {
+      break;
+    }
+  }
+  if (consecutiveEarly >= 2) {
+    return personality === 'drill_sergeant'
+      ? `連續 ${consecutiveEarly} 天清晨點名準時開讀，自律表現合格！`
+      : `已經連續 ${consecutiveEarly} 個早晨並肩開工了，今天也穩穩前進 ☀️`;
+  }
+
+  const refTitle = latestRecord?.taskTitle?.trim() || records[0]?.taskTitle?.trim() || '';
+  if (refTitle && refTitle !== '深淵專注契約') {
+    const sameGoalCount = records.filter((r) => r.taskTitle.trim() === refTitle).length;
+    if (sameGoalCount >= 2) {
+      return personality === 'drill_sergeant'
+        ? `為了啃下【${refTitle}】已經拼戰 ${sameGoalCount} 輪，這場也給我拿下來！`
+        : `這已經是我們第 ${sameGoalCount} 次一起守護【${refTitle}】囉 ✨`;
+    }
+  }
+
+  if (latestRecord && latestRecord.completionStatus === 'COMPLETED' && latestRecord.distractionCount === 0) {
+    return personality === 'gentle_mentor'
+      ? '這場零破戒過關了，安靜陪你衝刺的感覺真好 💛'
+      : '零破戒收官！看來這次是真的有進入心流狀態嘛 👁️';
+  }
+
+  if (profile.lastActiveSessionAtIso) {
+    const lastMs = new Date(profile.lastActiveSessionAtIso).getTime();
+    if (!Number.isNaN(lastMs) && now.getTime() - lastMs >= DROWSY_ABSENCE_MS) {
+      return '好久沒一起盯著進度了… 這次就讓我繼續看著你完成吧 💤';
+    }
+  }
+
+  if (profile.streakDays >= 3) {
+    return `並肩連勝第 ${profile.streakDays} 天！我們已經習慣彼此的節奏了 🔥`;
+  }
+  return personality === 'drill_sergeant'
+    ? '隨時準備好上戰場，報上任務我就替你盯緊四方'
+    : '寫下這回合想守住的目標，我會安靜在一旁看著你 📖';
+}
+
+export interface CoFocusPeer {
+  memberId: string;
+  displayName: string;
+  equippedIrisId: IrisSkinId;
+  focusMode?: FocusMode;
+  cameraEnabled: boolean;
+  mood: 'IDLE' | 'ANGRY';
+  angerLevel: number;
+  distractedSec: number;
+  focusScore: number;
+  cheersCount: number;
+}
+
+export function buildEightPeerSquad(
+  myIrisId: IrisSkinId,
+  existingPeerDistracted = false
+): CoFocusPeer[] {
+  return [
+    {
+      memberId: 'peer_xiaoyu',
+      displayName: '小宇 · 盟友',
+      equippedIrisId: 'cosmic_nebula',
+      focusMode: 'STAND_GAZE',
+      cameraEnabled: true,
+      mood: existingPeerDistracted ? 'ANGRY' : 'IDLE',
+      angerLevel: existingPeerDistracted ? 3 : 1,
+      distractedSec: existingPeerDistracted ? 14 : 0,
+      focusScore: existingPeerDistracted ? 76 : 97,
+      cheersCount: 1,
+    },
+    {
+      memberId: 'peer_lin',
+      displayName: '阿霖 · 高微戰友',
+      equippedIrisId: 'classic_amber',
+      focusMode: 'DESK_LOCK',
+      cameraEnabled: false,
+      mood: 'IDLE',
+      angerLevel: 1,
+      distractedSec: 0,
+      focusScore: 95,
+      cheersCount: 0,
+    },
+    {
+      memberId: 'peer_momo',
+      displayName: 'Momo · 夜讀',
+      equippedIrisId: 'mecha_gold',
+      focusMode: 'HANDHELD',
+      cameraEnabled: false,
+      mood: 'IDLE',
+      angerLevel: 1,
+      distractedSec: 0,
+      focusScore: 98,
+      cheersCount: 2,
+    },
+    {
+      memberId: 'peer_kai',
+      displayName: '凱文 · 計網衝刺',
+      equippedIrisId: 'classic_amber',
+      focusMode: 'STAND_GAZE',
+      cameraEnabled: true,
+      mood: 'IDLE',
+      angerLevel: 1,
+      distractedSec: 0,
+      focusScore: 92,
+      cheersCount: 0,
+    },
+    {
+      memberId: 'peer_yuna',
+      displayName: 'Yuna · 論文室',
+      equippedIrisId: 'cosmic_nebula',
+      focusMode: 'HANDHELD',
+      cameraEnabled: false,
+      mood: 'IDLE',
+      angerLevel: 1,
+      distractedSec: 0,
+      focusScore: 94,
+      cheersCount: 1,
+    },
+    {
+      memberId: 'peer_zen',
+      displayName: '阿哲 · 刷題組',
+      equippedIrisId: 'mecha_gold',
+      focusMode: 'DESK_LOCK',
+      cameraEnabled: false,
+      mood: 'IDLE',
+      angerLevel: 1,
+      distractedSec: 0,
+      focusScore: 91,
+      cheersCount: 0,
+    },
+    {
+      memberId: 'peer_chloe',
+      displayName: 'Chloe · 多益',
+      equippedIrisId: myIrisId === 'mecha_gold' ? 'classic_amber' : 'mecha_gold',
+      focusMode: 'STAND_GAZE',
+      cameraEnabled: true,
+      mood: 'IDLE',
+      angerLevel: 1,
+      distractedSec: 0,
+      focusScore: 96,
+      cheersCount: 3,
+    },
+  ];
+}
+
+export function selectSpotlightPeers(
+  peers: CoFocusPeer[],
+  selectedId: string | null
+): CoFocusPeer[] {
+  if (peers.length === 0) return [];
+  const chosen: CoFocusPeer[] = [];
+  const pushUnique = (peer?: CoFocusPeer) => {
+    if (!peer || chosen.some((p) => p.memberId === peer.memberId)) return;
+    chosen.push(peer);
+  };
+
+  for (const p of peers) {
+    if (p.mood === 'ANGRY') {
+      pushUnique(p);
+      if (chosen.length === 2) return chosen;
+    }
+  }
+  if (selectedId) {
+    pushUnique(peers.find((p) => p.memberId === selectedId));
+  }
+  const targetCount = peers.length >= 2 ? 2 : 1;
+  for (const p of peers) {
+    if (chosen.length >= targetCount) break;
+    pushUnique(p);
+  }
+  return chosen;
+}
+
+export function selectSatellitePeers(
+  peers: CoFocusPeer[],
+  spotlightPeers: CoFocusPeer[]
+): CoFocusPeer[] {
+  const spotIds = new Set(spotlightPeers.map((p) => p.memberId));
+  return peers.filter((p) => !spotIds.has(p.memberId));
+}
+
+export function sanitizeRoomCodeInput(raw: string): string {
+  return raw.replace(/[^0-9]/g, '').slice(0, 4);
+}
+
+export function isValidRoomCode(code: string): boolean {
+  return /^[0-9]{4}$/.test(code);
+}
+
+const LOOPBACK_HOSTS = new Set(['127.0.0.1', 'localhost', '::1', '[::1]']);
+
+export function validateBackendBaseUrl(
+  rawUrl: string,
+  allowLoopbackDebugHttp = typeof __DEV__ !== 'undefined' ? Boolean(__DEV__) : true
+): string | null {
+  const trimmed = rawUrl.trim();
+  if (!trimmed) return null;
+  let parsed: URL;
+  try {
+    parsed = new URL(trimmed);
+  } catch {
+    return null;
+  }
+  if (parsed.username || parsed.password || parsed.search || parsed.hash) {
+    return null;
+  }
+  const proto = parsed.protocol.toLowerCase();
+  const hostname = parsed.hostname.toLowerCase();
+  if (!hostname) return null;
+  if (proto === 'https:') {
+    // Valid TLS origin
+  } else if (proto === 'http:') {
+    if (!allowLoopbackDebugHttp || !LOOPBACK_HOSTS.has(hostname)) {
+      return null;
+    }
+  } else {
+    return null;
+  }
+  const normalizedPath = parsed.pathname.replace(/\/+$/, '');
+  return `${proto}//${parsed.host}${normalizedPath === '/' ? '' : normalizedPath}`;
+}
+
+export function sanitizeCoFocusJpegBase64(raw?: string | null): string | null {
+  if (!raw) return null;
+  const trimmed = raw.trim();
+  if (!trimmed || trimmed.length > 200_000) return null;
+  const commaIdx = trimmed.indexOf(',');
+  const payload =
+    commaIdx >= 0 && trimmed.slice(0, commaIdx).toLowerCase().startsWith('data:image/jpeg;base64')
+      ? trimmed.slice(commaIdx + 1).trim()
+      : trimmed;
+  if (!payload || payload.length > 200_000) return null;
+  // Require valid base64 encoding starting with JPEG magic bytes FF D8 FF ("/9j/")
+  if (!payload.startsWith('/9j/')) return null;
+  if (!/^[A-Za-z0-9+/]+={0,2}$/.test(payload) || payload.length % 4 !== 0) {
+    return null;
+  }
+  return payload;
+}
+
+export function clampSyncedTargetMinutes(minutes: number): number {
+  return Math.min(120, Math.max(5, Math.round(minutes)));
+}
+
+export function isExpiredSyncedStart(
+  targetMinutes: number,
+  startedAtIso?: string | null,
+  nowMs = Date.now()
+): boolean {
+  if (!startedAtIso) return true;
+  const parsed = Date.parse(startedAtIso);
+  if (!Number.isFinite(parsed)) return true;
+  if (parsed - nowMs > 300_000) return true;
+  return computeSyncedRemainingSeconds(clampSyncedTargetMinutes(targetMinutes), startedAtIso, nowMs) < 15;
+}
+
+export function computeSyncedRemainingSeconds(
+  targetMinutes: number,
+  startedAtIso?: string | null,
+  nowMs = Date.now()
+): number {
+  const clampedMin = Math.min(240, Math.max(1, Math.round(targetMinutes)));
+  const totalSec = clampedMin * 60;
+  if (!startedAtIso) return totalSec;
+  const parsed = Date.parse(startedAtIso);
+  if (!Number.isFinite(parsed)) return totalSec;
+  const elapsed = Math.max(0, Math.floor((nowMs - parsed) / 1000));
+  return Math.max(0, totalSec - elapsed);
+}
+
+export function createDefaultProfile(now = new Date()): AbyssUserProfile {
+  return {
+    streakDays: 0,
+    lastCompletedDayKey: null,
+    totalFocusMinutes: 0,
+    bondXp: 0,
+    weeklyForgivenessPasses: MAX_WEEKLY_FORGIVENESS_PASSES,
+    forgivenessWeekKey: getIsoWeekKey(now),
+    equippedIrisId: 'classic_amber',
+    unlockedIrisIds: ['classic_amber'],
+    personalityId: 'tsundere_supervisor',
+    lastActiveSessionAtIso: null,
+    sessionHistory: [],
+  };
+}
+
+export function isProfileDrowsy(profile: AbyssUserProfile, now = new Date()): boolean {
+  if (!profile.lastActiveSessionAtIso) return false;
+  const lastMs = Date.parse(profile.lastActiveSessionAtIso);
+  if (!Number.isFinite(lastMs)) return false;
+  return now.getTime() - lastMs >= DROWSY_ABSENCE_MS;
+}
+
+export function refreshUnlockedIrises(profile: AbyssUserProfile): AbyssUserProfile {
+  const unlocked = new Set<IrisSkinId>(profile.unlockedIrisIds ?? ['classic_amber']);
+  unlocked.add('classic_amber');
+  if (profile.totalFocusMinutes >= 60 || profile.streakDays >= 3) {
+    unlocked.add('cosmic_nebula');
+  }
+  const hasCleanWin = (profile.sessionHistory ?? []).some(
+    (s) => s.completionStatus === 'COMPLETED' && s.distractionCount === 0
+  );
+  if (profile.totalFocusMinutes >= 180 || (profile.streakDays >= 7 && hasCleanWin)) {
+    unlocked.add('mecha_gold');
+  }
+  return {
+    ...profile,
+    equippedIrisId: profile.equippedIrisId ?? 'classic_amber',
+    personalityId: profile.personalityId ?? 'tsundere_supervisor',
+    unlockedIrisIds: IRIS_CATALOG.map((item) => item.id).filter((id) => unlocked.has(id)),
+  };
+}
+
+export function getBondLevel(bondXp: number): number {
+  return Math.max(1, 1 + Math.floor(Math.max(0, bondXp) / 150));
+}
+
+export function getDayKey(date: Date): string {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+export function getIsoWeekKey(date: Date): string {
+  const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+  const dayNum = d.getUTCDay() || 7;
+  d.setUTCDate(d.getUTCDate() + 4 - dayNum);
+  const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+  const weekNo = Math.ceil(((d.getTime() - yearStart.getTime()) / 86400000 + 1) / 7);
+  return `${d.getUTCFullYear()}-W${String(weekNo).padStart(2, '0')}`;
+}
+
+export function replenishProfilePasses(
+  profile: AbyssUserProfile,
+  now = new Date()
+): AbyssUserProfile {
+  const curWeek = getIsoWeekKey(now);
+  const normalized = refreshUnlockedIrises(profile);
+  if (normalized.forgivenessWeekKey === curWeek) return normalized;
+  return {
+    ...normalized,
+    forgivenessWeekKey: curWeek,
+    weeklyForgivenessPasses: MAX_WEEKLY_FORGIVENESS_PASSES,
+  };
+}
+
+export function calculateCompletionXp(
+  targetMinutes: number,
+  distractionCount: number,
+  averageFocusScore: number
+): number {
+  const base = Math.max(15, targetMinutes * 2);
+  const cleanBonus = distractionCount === 0 ? 30 : 0;
+  const scoreBonus = averageFocusScore >= 90 ? 20 : averageFocusScore >= 75 ? 10 : 0;
+  return base + cleanBonus + scoreBonus;
+}
+
+export function applySessionOutcome(
+  profile: AbyssUserProfile,
+  params: {
+    taskTitle: string;
+    modeId: FocusMode;
+    modeTitle: string;
+    targetMinutes: number;
+    actualElapsedSeconds: number;
+    completed: boolean;
+    averageFocusScore: number;
+    distractionCount: number;
+  },
+  now = new Date()
+): { profile: AbyssUserProfile; record: FocusSessionRecord } {
+  const next = { ...replenishProfilePasses(profile, now) };
+  const resolvedTitle = params.taskTitle.trim() || '深淵專注契約';
+  const actualMinutes = Math.max(
+    params.completed ? params.targetMinutes : 0,
+    Math.floor(params.actualElapsedSeconds / 60)
+  );
+
+  let xpEarned = 0;
+  if (params.completed) {
+    xpEarned = calculateCompletionXp(
+      params.targetMinutes,
+      params.distractionCount,
+      params.averageFocusScore
+    );
+    next.bondXp += xpEarned;
+    next.totalFocusMinutes += Math.max(1, params.targetMinutes);
+
+    const today = getDayKey(now);
+    const yesterdayDate = new Date(now.getTime() - 86400000);
+    const yesterday = getDayKey(yesterdayDate);
+
+    if (next.lastCompletedDayKey === today) {
+      next.streakDays = Math.max(1, next.streakDays);
+    } else if (next.lastCompletedDayKey === yesterday) {
+      next.streakDays = Math.max(1, next.streakDays + 1);
+    } else {
+      next.streakDays = 1;
+    }
+    next.lastCompletedDayKey = today;
+  }
+
+  const record: FocusSessionRecord = {
+    id: `sess-${Math.random().toString(36).slice(2, 10)}`,
+    taskTitle: resolvedTitle,
+    modeId: params.modeId,
+    modeTitle: params.modeTitle,
+    targetMinutes: params.targetMinutes,
+    actualMinutes,
+    completionStatus: params.completed ? 'COMPLETED' : 'ABORTED',
+    averageFocusScore: Math.round(params.averageFocusScore * 10) / 10,
+    distractionCount: params.distractionCount,
+    xpEarned,
+    createdAtIso: now.toISOString(),
+  };
+
+  next.lastActiveSessionAtIso = now.toISOString();
+  next.sessionHistory = [record, ...next.sessionHistory].slice(0, 30);
+  return { profile: refreshUnlockedIrises(next), record };
+}
+
+export function applyVictoryRewardStroke(
+  profile: AbyssUserProfile,
+  currentBonusCount: number,
+  now = new Date()
+): { profile: AbyssUserProfile; xpAdded: number } {
+  if (currentBonusCount >= 5) {
+    return { profile, xpAdded: 0 };
+  }
+  const base = replenishProfilePasses(profile, now);
+  return {
+    profile: { ...base, bondXp: base.bondXp + 5 },
+    xpAdded: 5,
+  };
+}
+
+export function consumeForgivenessPass(
+  profile: AbyssUserProfile,
+  now = new Date()
+): { profile: AbyssUserProfile; granted: boolean } {
+  const base = replenishProfilePasses(profile, now);
+  if (base.weeklyForgivenessPasses <= 0) {
+    return { profile: base, granted: false };
+  }
+  return {
+    profile: {
+      ...base,
+      weeklyForgivenessPasses: base.weeklyForgivenessPasses - 1,
+    },
+    granted: true,
+  };
+}
+
+export function formatClockMMSS(totalSec: number): string {
+  const clamped = Math.max(0, Math.floor(totalSec));
+  const m = Math.floor(clamped / 60);
+  const s = clamped % 60;
+  return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+}
+
+export const DIAL_MIN_MINUTES = 5;
+export const DIAL_MAX_MINUTES = 120;
+export const DIAL_STEP_MINUTES = 5;
+
+export function getClockwiseDialDegrees(dx: number, dy: number): number {
+  let deg = (Math.atan2(dx, -dy) * 180) / Math.PI;
+  if (deg < 0) deg += 360;
+  return deg;
+}
+
+export function getDialAngleForMinutes(minutes: number): number {
+  const clamped = Math.min(DIAL_MAX_MINUTES, Math.max(DIAL_MIN_MINUTES, minutes));
+  return (clamped / DIAL_MAX_MINUTES) * 360;
+}
+
+export function snapDialMinutesForDegrees(
+  deg: number,
+  previousMinutes: number,
+  clampCrossingBoundary: boolean
+): number {
+  let safeDeg = deg % 360;
+  if (safeDeg < 0) safeDeg += 360;
+
+  if (clampCrossingBoundary) {
+    if (previousMinutes >= 100 && safeDeg < 75) return DIAL_MAX_MINUTES;
+    if (previousMinutes <= 20 && safeDeg > 285) return DIAL_MIN_MINUTES;
+  }
+
+  const raw = (safeDeg / 360) * DIAL_MAX_MINUTES;
+  if (raw >= DIAL_MAX_MINUTES - 2.5 || safeDeg >= 352.5) {
+    return DIAL_MAX_MINUTES;
+  }
+  const stepped = Math.round(raw / DIAL_STEP_MINUTES) * DIAL_STEP_MINUTES;
+  return Math.min(DIAL_MAX_MINUTES, Math.max(DIAL_MIN_MINUTES, stepped));
+}
+
+export function formatDurationTitle(minutes: number): string {
+  const clamped = Math.min(DIAL_MAX_MINUTES, Math.max(DIAL_MIN_MINUTES, minutes));
+  const hrs = Math.floor(clamped / 60);
+  const rem = clamped % 60;
+  if (hrs === 0) return `${clamped} 分鐘`;
+  if (rem === 0) return `${hrs} 小時`;
+  return `${hrs} 小時 ${rem} 分`;
+}

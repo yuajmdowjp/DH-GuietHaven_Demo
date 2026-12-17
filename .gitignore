@@ -12,12 +12,14 @@ yarn-debug.*
 yarn-error.*
 *.tsbuildinfo
 
-# Python / FastAPI caches
+# Python / FastAPI caches & local SQLite DB
 __pycache__/
 *.py[cod]
 .pytest_cache/
 .venv/
 venv/
+*.db
+*.sqlite*
 
 # Xcode / iOS build artifacts
 DerivedData/

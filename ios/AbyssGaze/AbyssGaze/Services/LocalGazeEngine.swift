@@ -237,3 +237,130 @@ struct LocalGazeEngine {
         )
     }
 }
+
+#if canImport(FamilyControls) && canImport(ManagedSettings)
+import FamilyControls
+import ManagedSettings
+#endif
+
+/// Fail-safe Screen Time bridge enforcing honest capability reporting and ManagedSettings tokens when approved.
+@MainActor
+final class ScreenTimeShieldBridge: ObservableObject {
+    @Published var systemShieldEnabled: Bool = false
+    @Published var isOSManagedSettingsEnforced: Bool = false
+    @Published var authorizationLabel: String = "端側靈動島防護待命"
+    @Published var shieldActiveInOS: Bool = false
+    @Published var watchdogNote: String = "防卡死看門狗正常：退出或逾時自動解除護盾"
+    private var lastAppliedAt: Date? = nil
+    #if canImport(FamilyControls) && canImport(ManagedSettings) && !targetEnvironment(simulator)
+    @Published var activitySelection = FamilyActivitySelection() {
+        didSet {
+            selectedAppTokenCount = activitySelection.applicationTokens.count + activitySelection.categoryTokens.count
+        }
+    }
+    @Published var selectedAppTokenCount: Int = 0
+    #else
+    @Published var selectedAppTokenCount: Int = 0
+    #endif
+
+    func refreshStatus() {
+        #if canImport(FamilyControls) && canImport(ManagedSettings) && !targetEnvironment(simulator)
+        switch AuthorizationCenter.shared.authorizationStatus {
+        case .approved:
+            systemShieldEnabled = true
+            authorizationLabel = selectedAppTokenCount > 0
+                ? "FamilyControls 系統授權已核准（已選 \(selectedAppTokenCount) 項）"
+                : "FamilyControls 已授權（請於下方選擇要封鎖的 App）"
+        case .denied:
+            systemShieldEnabled = false
+            isOSManagedSettingsEnforced = false
+            shieldActiveInOS = false
+            authorizationLabel = "系統 Screen Time 授權遭拒（目前僅端側護盾）"
+        case .notDetermined:
+            systemShieldEnabled = false
+            isOSManagedSettingsEnforced = false
+            shieldActiveInOS = false
+            authorizationLabel = "尚未要求系統 Screen Time 授權（目前僅端側護盾）"
+        @unknown default:
+            systemShieldEnabled = false
+            isOSManagedSettingsEnforced = false
+            authorizationLabel = "Screen Time 備援待機中"
+        }
+        #else
+        systemShieldEnabled = false
+        isOSManagedSettingsEnforced = false
+        shieldActiveInOS = false
+        authorizationLabel = "模擬器／未簽證建置（僅端側現場鎖，未套用系統 Screen Time）"
+        #endif
+    }
+
+    func requestAuthorizationIfSupported() async {
+        #if canImport(FamilyControls) && canImport(ManagedSettings) && !targetEnvironment(simulator)
+        do {
+            try await AuthorizationCenter.shared.requestAuthorization(for: .individual)
+            systemShieldEnabled = (AuthorizationCenter.shared.authorizationStatus == .approved)
+        } catch {
+            systemShieldEnabled = false
+            isOSManagedSettingsEnforced = false
+            shieldActiveInOS = false
+            watchdogNote = "無法取得 FamilyControls Entitlement，目前僅啟用 App 內靈動島護盾（\(error.localizedDescription)）"
+        }
+        #else
+        systemShieldEnabled = false
+        isOSManagedSettingsEnforced = false
+        shieldActiveInOS = false
+        watchdogNote = "模擬器／未配置 FamilyControls Entitlement：僅啟用 App 內現場鎖定，無法於系統層遮罩他廠 App"
+        #endif
+        refreshStatus()
+    }
+
+    func enforceShieldIfConfigured(blockedAppsCount: Int) {
+        #if canImport(FamilyControls) && canImport(ManagedSettings) && !targetEnvironment(simulator)
+        guard systemShieldEnabled,
+              AuthorizationCenter.shared.authorizationStatus == .approved else {
+            shieldActiveInOS = false
+            isOSManagedSettingsEnforced = false
+            return
+        }
+        let appTokens = activitySelection.applicationTokens
+        let categoryTokens = activitySelection.categoryTokens
+        guard !appTokens.isEmpty || !categoryTokens.isEmpty else {
+            shieldActiveInOS = false
+            isOSManagedSettingsEnforced = false
+            watchdogNote = "尚未在系統選擇器勾選 App Token；目前僅套用 App 內護盾（清單預設 \(blockedAppsCount) 項僅供參考）"
+            return
+        }
+        let store = ManagedSettingsStore()
+        store.shield.applications = appTokens.isEmpty ? nil : appTokens
+        store.shield.applicationCategories = categoryTokens.isEmpty ? nil : .specific(categoryTokens)
+        lastAppliedAt = Date()
+        shieldActiveInOS = true
+        isOSManagedSettingsEnforced = true
+        watchdogNote = "OS Screen Time 護盾已生效（納管 \(selectedAppTokenCount) 項 · 具自動超時釋放防護）"
+        #else
+        // Honest fail-closed behavior when OS FamilyControls / ManagedSettings is unavailable
+        shieldActiveInOS = false
+        isOSManagedSettingsEnforced = false
+        watchdogNote = "未具備實機 FamilyControls 系統遮罩權限；目前維持 App 內專注與靈動島現場鎖定"
+        #endif
+    }
+
+    /// Emergency fail-safe clear ensuring ManagedSettings never traps the user after unlock/abort.
+    func emergencyResetAllShields(reason: String = "手動／自動安全釋放") {
+        #if canImport(FamilyControls) && canImport(ManagedSettings) && !targetEnvironment(simulator)
+        let store = ManagedSettingsStore()
+        store.clearAllSettings()
+        #endif
+        shieldActiveInOS = false
+        isOSManagedSettingsEnforced = false
+        lastAppliedAt = nil
+        watchdogNote = "已安全清除所有 OS 護盾（\(reason)）"
+    }
+
+    func checkFailSafeTimeout(maxLockMinutes: Int = 180) {
+        guard shieldActiveInOS, let applied = lastAppliedAt else { return }
+        if Date().timeIntervalSince(applied) > TimeInterval(maxLockMinutes * 60) {
+            emergencyResetAllShields(reason: "看門狗超時防卡死保護")
+        }
+    }
+}

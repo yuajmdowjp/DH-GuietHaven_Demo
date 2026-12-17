@@ -1,7 +1,12 @@
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import React, { useEffect, useRef, useState } from 'react';
 import { Platform, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { DynamicIslandStatus, GazeState, InterventionCommand } from '../engine/gazeEngine';
+import {
+  DynamicIslandStatus,
+  GazeState,
+  InterventionCommand,
+  validateBackendBaseUrl,
+} from '../engine/gazeEngine';
 
 export interface CameraFrameTelemetry {
   faceDetected: boolean;
@@ -20,9 +25,11 @@ interface FrontCameraMonitorProps {
   enabled: boolean;
   isSessionActive: boolean;
   headless?: boolean;
+  allowCloudFrameUpload?: boolean;
   backendUrl: string;
   backendOnline: boolean;
   sessionId: string | null;
+  sessionToken?: string | null;
   gyroMagRadS: number;
   tiltDeltaDeg: number;
   accelDeltaG: number;
@@ -34,9 +41,11 @@ export const FrontCameraMonitor: React.FC<FrontCameraMonitorProps> = ({
   enabled,
   isSessionActive,
   headless = false,
+  allowCloudFrameUpload = false,
   backendUrl,
   backendOnline,
   sessionId,
+  sessionToken = null,
   gyroMagRadS,
   tiltDeltaDeg,
   accelDeltaG,
@@ -45,7 +54,7 @@ export const FrontCameraMonitor: React.FC<FrontCameraMonitorProps> = ({
 }) => {
   const [permission, requestPermission] = useCameraPermissions();
   const [cameraReady, setCameraReady] = useState(false);
-  const [statusText, setStatusText] = useState('前置相機就緒');
+  const [statusText, setStatusText] = useState('前置相機就緒（隱私防線：預設不上傳影格）');
   const cameraRef = useRef<CameraView | null>(null);
   const busyRef = useRef(false);
 
@@ -56,7 +65,12 @@ export const FrontCameraMonitor: React.FC<FrontCameraMonitorProps> = ({
     if (!enabled || !isSessionActive || !cameraReady || !permission?.granted) {
       return;
     }
-    if (!backendOnline || !sessionId || sessionId.startsWith('local-')) {
+    if (!allowCloudFrameUpload) {
+      setStatusText('隱私保護中：影格僅留端側（未啟用雲端解析）');
+      return;
+    }
+    const safeBackendUrl = validateBackendBaseUrl(backendUrl);
+    if (!backendOnline || !safeBackendUrl || !sessionId || !sessionToken || sessionId.startsWith('local-')) {
       setStatusText('相機就緒（未連 FastAPI CV 時由陀螺儀守護）');
       return;
     }
@@ -70,10 +84,13 @@ export const FrontCameraMonitor: React.FC<FrontCameraMonitorProps> = ({
           base64: true,
           shutterSound: false,
         });
-        if (!pic?.base64) return;
-        const res = await fetch(`${backendUrl}/api/v1/telemetry/frame`, {
+        if (!pic?.base64 || pic.base64.length > 1_400_000) return;
+        const res = await fetch(`${safeBackendUrl}/api/v1/telemetry/frame`, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${sessionToken}`,
+          },
           body: JSON.stringify({
             session_id: sessionId,
             platform: Platform.OS === 'android' ? 'ANDROID' : 'IOS',
@@ -110,6 +127,7 @@ export const FrontCameraMonitor: React.FC<FrontCameraMonitorProps> = ({
 
     return () => clearInterval(timer);
   }, [
+    allowCloudFrameUpload,
     backendOnline,
     backendUrl,
     cameraReady,
@@ -119,6 +137,7 @@ export const FrontCameraMonitor: React.FC<FrontCameraMonitorProps> = ({
     onFrameAnalyzed,
     permission?.granted,
     sessionId,
+    sessionToken,
   ]);
 
   if (!enabled) return null;

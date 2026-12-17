@@ -16,6 +16,19 @@
 	<string>$(PRODUCT_NAME)</string>
 	<key>CFBundlePackageType</key>
 	<string>$(PRODUCT_BUNDLE_PACKAGE_TYPE)</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>CFBundleURLName</key>
+			<string>com.abyssgaze.ios</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>abyssgaze</string>
+			</array>
+		</dict>
+	</array>
 	<key>CFBundleShortVersionString</key>
 	<string>1.0.0</string>
 	<key>CFBundleVersion</key>
@@ -27,13 +40,13 @@
 	<key>NSSupportsLiveActivitiesFrequentUpdates</key>
 	<true/>
 	<key>NSCameraUsageDescription</key>
-	<string>AbyssGaze 使用前置 TrueDepth 相機與 ARKit 進行即時視線與頭部姿態專注度分析，不會上傳或儲存影像。</string>
+	<string>AbyssGaze 單人專注時僅於裝置端以 ARKit／CoreML 即時分析視線與頭部姿態，不會上傳影像；僅在共學模式手動開啟鏡頭互看時，於專注期間即時傳輸低解析度預覽畫面給同房成員。</string>
 	<key>NSMotionUsageDescription</key>
 	<string>AbyssGaze 使用陀螺儀與動態感測器偵測手機拿起或大幅傾倒分心行為。</string>
 	<key>NSAppTransportSecurity</key>
 	<dict>
-		<key>NSAllowsLocalNetworking</key>
-		<true/>
+		<key>NSAllowsArbitraryLoads</key>
+		<false/>
 	</dict>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
@@ -48,6 +61,8 @@
 	<key>UISupportedInterfaceOrientations</key>
 	<array>
 		<string>UIInterfaceOrientationPortrait</string>
+		<string>UIInterfaceOrientationLandscapeLeft</string>
+		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
 </dict>
 </plist>

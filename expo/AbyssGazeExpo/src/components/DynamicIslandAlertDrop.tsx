@@ -1,15 +1,26 @@
 import React, { useEffect, useRef } from 'react';
 import { Animated, Easing, StyleSheet, Text, View } from 'react-native';
-import { getPenaltyUnlockSeconds, requiresPettingToCalm } from '../engine/gazeEngine';
+import {
+  DistractionTrigger,
+  getDynamicSpeechBubble,
+  getPenaltyUnlockSeconds,
+  IrisSkinId,
+  PersonalityId,
+  requiresPettingToCalm,
+} from '../engine/gazeEngine';
 import { AbyssEye } from './AbyssEye';
 
 interface DynamicIslandAlertDropProps {
   visible: boolean;
   speech: string;
+  trigger?: DistractionTrigger;
+  distractionCount?: number;
   yawDeg?: number;
   pitchDeg?: number;
   angerLevel?: number;
   distractedElapsedSec?: number;
+  personality?: PersonalityId;
+  irisStyleId?: IrisSkinId;
 }
 
 /**
@@ -20,10 +31,14 @@ interface DynamicIslandAlertDropProps {
 export const DynamicIslandAlertDrop: React.FC<DynamicIslandAlertDropProps> = ({
   visible,
   speech,
+  trigger = 'appSwitch',
+  distractionCount = 1,
   yawDeg = 0,
   pitchDeg = 0,
   angerLevel = 1,
   distractedElapsedSec = 0,
+  personality = 'tsundere_supervisor',
+  irisStyleId = 'classic_amber',
 }) => {
   const clampedAnger = Math.min(4, Math.max(1, angerLevel));
   const slideAnim = useRef(new Animated.Value(-200)).current;
@@ -100,8 +115,16 @@ export const DynamicIslandAlertDrop: React.FC<DynamicIslandAlertDropProps> = ({
 
   if (!visible) return null;
 
+  const stageSpeech = getDynamicSpeechBubble(
+    trigger,
+    clampedAnger,
+    distractionCount,
+    new Date().getHours(),
+    personality
+  );
+  const rawBase = clampedAnger > 1 ? stageSpeech : (speech || stageSpeech);
   const escalatedSpeech =
-    speech.replace(/[！!]+$/, '') + '！'.repeat(clampedAnger >= 3 ? 3 : clampedAnger);
+    rawBase.replace(/[！!]+$/, '') + '！'.repeat(clampedAnger >= 3 ? 3 : clampedAnger);
   const mins = Math.floor(Math.max(0, distractedElapsedSec) / 60);
   const secs = Math.floor(Math.max(0, distractedElapsedSec) % 60);
   const timerStr = `${mins}:${secs.toString().padStart(2, '0')}`;
@@ -131,6 +154,7 @@ export const DynamicIslandAlertDrop: React.FC<DynamicIslandAlertDropProps> = ({
             yawDeg={yawDeg}
             pitchDeg={pitchDeg}
             angerLevel={clampedAnger}
+            irisStyleId={irisStyleId}
             size={84}
           />
         </View>

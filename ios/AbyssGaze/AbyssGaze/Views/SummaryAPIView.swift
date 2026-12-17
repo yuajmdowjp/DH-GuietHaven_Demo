@@ -26,7 +26,7 @@ struct SummaryAPIView: View {
                             .tint(Color.abyssFocus)
                     }
 
-                    TextField("http://127.0.0.1:8000", text: $viewModel.backendURL)
+                    TextField("https://api.abyssgaze.example", text: $viewModel.backendURL)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
                         .font(.system(size: 13, design: .monospaced))
@@ -34,6 +34,12 @@ struct SummaryAPIView: View {
                         .background(Color.abyssBackground)
                         .clipShape(RoundedRectangle(cornerRadius: 10))
                         .foregroundStyle(Color.abyssInk)
+
+                    if !viewModel.backendEndpointWarning.isEmpty {
+                        Text(viewModel.backendEndpointWarning)
+                            .font(.caption2)
+                            .foregroundStyle(Color.abyssAlert)
+                    }
 
                     HStack {
                         Button("測試 /health 連線") {

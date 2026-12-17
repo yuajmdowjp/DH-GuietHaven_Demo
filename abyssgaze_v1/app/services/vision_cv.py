@@ -1,12 +1,15 @@
 from __future__ import annotations
 
 import base64
+import binascii
 import io
+import threading
+import zlib
 from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
-from PIL import Image
+from PIL import Image, UnidentifiedImageError
 from ultralytics import YOLO
 
 
@@ -21,26 +24,106 @@ class VisionEstimate:
 
 _WEIGHTS_PATH = Path(__file__).resolve().parents[2] / "weights" / "yolov8n-pose.pt"
 _YOLO_MODEL: YOLO | None = None
+_YOLO_INIT_LOCK = threading.Lock()
+_YOLO_INFERENCE_SEMAPHORE = threading.Semaphore(2)
+
+MAX_TELEMETRY_IMAGE_BYTES = 1_000_000
+MAX_TELEMETRY_IMAGE_PIXELS = 4_194_304
+MAX_TELEMETRY_IMAGE_DIM = 2560
+MAX_COFOCUS_FRAME_BYTES = 140_000
+MAX_COFOCUS_FRAME_DIM = 512
+_ALLOWED_IMAGE_FORMATS = {"JPEG", "PNG", "WEBP"}
+_ALLOWED_COFOCUS_FORMATS = {"JPEG", "PNG"}
+
+# Harden global Pillow decompression-bomb guard
+Image.MAX_IMAGE_PIXELS = MAX_TELEMETRY_IMAGE_PIXELS
+
+
+class InferenceBusyError(RuntimeError):
+    """Raised when bounded YOLO inference slots are saturated."""
 
 
 def _get_yolo_model() -> YOLO:
     global _YOLO_MODEL
     if _YOLO_MODEL is None:
-        model_ref = str(_WEIGHTS_PATH) if _WEIGHTS_PATH.exists() else "yolov8n-pose.pt"
-        _YOLO_MODEL = YOLO(model_ref)
+        with _YOLO_INIT_LOCK:
+            if _YOLO_MODEL is None:
+                model_ref = str(_WEIGHTS_PATH) if _WEIGHTS_PATH.exists() else "yolov8n-pose.pt"
+                _YOLO_MODEL = YOLO(model_ref)
     return _YOLO_MODEL
 
 
-def _decode_base64_image(image_base64: str) -> np.ndarray:
+def _decode_and_validate_raw_base64(image_base64: str, max_bytes: int) -> bytes:
     payload = image_base64.split(",", 1)[-1].strip()
-    raw = base64.b64decode(payload)
-    with Image.open(io.BytesIO(raw)) as img:
-        rgb = img.convert("RGB")
-        # Resize oversized mobile camera snapshots for snappy YOLO inference
-        if rgb.width > 480:
-            ratio = 480.0 / float(rgb.width)
-            rgb = rgb.resize((480, max(1, int(rgb.height * ratio))))
-        return np.asarray(rgb)
+    if not payload:
+        raise ValueError("影像內容不可為空")
+    estimated_bytes = (len(payload) * 3) // 4
+    if estimated_bytes > max_bytes + 64:
+        raise ValueError(f"影像資料大小超過上限 ({max_bytes} bytes)")
+    try:
+        raw = base64.b64decode(payload, validate=True)
+    except (binascii.Error, ValueError) as exc:
+        raise ValueError("無效的 Base64 影像編碼") from exc
+    if not raw or len(raw) > max_bytes:
+        raise ValueError(f"解碼後影像大小超過上限 ({max_bytes} bytes)")
+    return raw
+
+
+def validate_cofocus_camera_frame(frame_base64: str) -> str:
+    """Validates a peer Co-Focus camera snapshot as bounded JPEG/PNG before caching/relaying."""
+    payload = frame_base64.split(",", 1)[-1].strip()
+    raw = _decode_and_validate_raw_base64(payload, MAX_COFOCUS_FRAME_BYTES)
+    try:
+        with Image.open(io.BytesIO(raw)) as img:
+            if img.format not in _ALLOWED_COFOCUS_FORMATS:
+                raise ValueError("共學鏡頭快照僅接受 JPEG 或 PNG 影像格式")
+            w, h = img.size
+            if w <= 0 or h <= 0 or w > MAX_COFOCUS_FRAME_DIM or h > MAX_COFOCUS_FRAME_DIM:
+                raise ValueError(f"共學鏡頭快照尺寸不可超過 {MAX_COFOCUS_FRAME_DIM}x{MAX_COFOCUS_FRAME_DIM}")
+            img.verify()
+    except ValueError:
+        raise
+    except (
+        UnidentifiedImageError,
+        Image.DecompressionBombError,
+        OSError,
+        EOFError,
+        zlib.error,
+    ) as exc:
+        raise ValueError("無效或毀損的共學鏡頭影像") from exc
+    return payload
+
+
+def _decode_base64_image(image_base64: str) -> np.ndarray:
+    raw = _decode_and_validate_raw_base64(image_base64, MAX_TELEMETRY_IMAGE_BYTES)
+    try:
+        with Image.open(io.BytesIO(raw)) as img:
+            if img.format not in _ALLOWED_IMAGE_FORMATS:
+                raise ValueError("不支援的影像格式（僅限 JPEG / PNG / WEBP）")
+            w, h = img.size
+            if (
+                w <= 0
+                or h <= 0
+                or w > MAX_TELEMETRY_IMAGE_DIM
+                or h > MAX_TELEMETRY_IMAGE_DIM
+                or (w * h) > MAX_TELEMETRY_IMAGE_PIXELS
+            ):
+                raise ValueError("影像像素或長寬超過安全上限")
+            rgb = img.convert("RGB")
+            # Cap both width and height before passing arrays to YOLO
+            if rgb.width > 480 or rgb.height > 480:
+                rgb.thumbnail((480, 480))
+            return np.asarray(rgb)
+    except ValueError:
+        raise
+    except (
+        UnidentifiedImageError,
+        Image.DecompressionBombError,
+        OSError,
+        EOFError,
+        zlib.error,
+    ) as exc:
+        raise ValueError("無法解析上傳的影像檔案") from exc
 
 
 def analyze_camera_frame(image_base64: str) -> VisionEstimate:
@@ -48,8 +131,14 @@ def analyze_camera_frame(image_base64: str) -> VisionEstimate:
     image_np = _decode_base64_image(image_base64)
     h, w = image_np.shape[:2]
 
-    model = _get_yolo_model()
-    results = model.predict(source=image_np, imgsz=320, conf=0.30, verbose=False)
+    acquired = _YOLO_INFERENCE_SEMAPHORE.acquire(timeout=2.0)
+    if not acquired:
+        raise InferenceBusyError("視覺推論工作忙線中，請稍後再試")
+    try:
+        model = _get_yolo_model()
+        results = model.predict(source=image_np, imgsz=320, conf=0.30, verbose=False)
+    finally:
+        _YOLO_INFERENCE_SEMAPHORE.release()
 
     if not results or results[0].keypoints is None or len(results[0].boxes) == 0:
         return VisionEstimate(

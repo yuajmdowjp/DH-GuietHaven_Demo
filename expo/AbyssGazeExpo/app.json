@@ -3,17 +3,21 @@
     "name": "AbyssGazeExpo",
     "slug": "AbyssGazeExpo",
     "version": "1.0.0",
-    "orientation": "portrait",
+    "orientation": "default",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": true,
       "infoPlist": {
-        "NSCameraUsageDescription": "AbyssGaze 需要使用前置相機進行即時臉部與視線專注度偵測。",
-        "NSMotionUsageDescription": "AbyssGaze 需要使用陀螺儀與動態感測器偵測手機拿起或大幅傾倒分心行為。"
+        "NSCameraUsageDescription": "AbyssGaze 單人專注僅在裝置端進行臉部與視線偵測，不會上傳影像；僅在共學模式手動開啟鏡頭互看時，於專注期間即時分享預覽畫面。",
+        "NSMotionUsageDescription": "AbyssGaze 需要使用陀螺儀與動態感測器偵測手機拿起或大幅傾倒分心行為。",
+        "NSAppTransportSecurity": {
+          "NSAllowsArbitraryLoads": false
+        }
       }
     },
     "android": {
+      "usesCleartextTraffic": false,
       "permissions": [
         "CAMERA"
       ],

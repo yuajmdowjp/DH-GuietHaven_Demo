@@ -32,6 +32,18 @@ struct ShieldOverlayView: View {
                     .font(.title2.bold())
                     .foregroundStyle(Color.abyssInk)
 
+                let trimmedGoal = viewModel.taskTitle.trimmingCharacters(in: .whitespacesAndNewlines)
+                if !trimmedGoal.isEmpty {
+                    Text("🎯 守護目標：【\(trimmedGoal)】")
+                        .font(.caption.bold())
+                        .foregroundStyle(Color.abyssAlert)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 5)
+                        .background(Color.abyssAlert.opacity(0.10))
+                        .clipShape(Capsule())
+                        .accessibilityIdentifier("shieldGoalPill")
+                }
+
                 Text(viewModel.lastInterventionReason)
                     .font(.footnote)
                     .foregroundStyle(.secondary)

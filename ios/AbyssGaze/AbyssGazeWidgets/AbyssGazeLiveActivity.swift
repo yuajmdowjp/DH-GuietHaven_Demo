@@ -25,6 +25,7 @@ struct AbyssGazeLiveActivity: Widget {
                         pitchDeg: context.state.pitchDeg,
                         angerLevel: context.state.angerLevel,
                         distractedSince: context.state.distractedSince,
+                        irisStyleId: context.state.irisStyleId,
                         eyeSize: context.state.isAngryAlert ? 82 : 72,
                         leadingPadding: 14
                     )
@@ -45,7 +46,8 @@ struct AbyssGazeLiveActivity: Widget {
                     size: 22,
                     yawDeg: context.state.yawDeg,
                     pitchDeg: context.state.pitchDeg,
-                    angerLevel: context.state.angerLevel
+                    angerLevel: context.state.angerLevel,
+                    irisStyleId: context.state.irisStyleId
                 )
             } compactTrailing: {
                 if context.state.isAngryAlert {
@@ -70,7 +72,8 @@ struct AbyssGazeLiveActivity: Widget {
                     size: 20,
                     yawDeg: context.state.yawDeg,
                     pitchDeg: context.state.pitchDeg,
-                    angerLevel: context.state.angerLevel
+                    angerLevel: context.state.angerLevel,
+                    irisStyleId: context.state.irisStyleId
                 )
             }
         }
@@ -78,6 +81,7 @@ struct AbyssGazeLiveActivity: Widget {
 }
 
 private struct StandByAndAlertBannerView: View {
+    @Environment(\.isActivityFullscreen) private var isActivityFullscreen
     let context: ActivityViewContext<AbyssGazeActivityAttributes>
 
     var body: some View {
@@ -90,11 +94,15 @@ private struct StandByAndAlertBannerView: View {
             pitchDeg: context.state.pitchDeg,
             angerLevel: context.state.angerLevel,
             distractedSince: context.state.distractedSince,
-            eyeSize: context.state.isAngryAlert ? 86 : 74,
-            leadingPadding: 8
+            irisStyleId: context.state.irisStyleId,
+            eyeSize: isActivityFullscreen
+                ? (context.state.isAngryAlert ? 116 : 102)
+                : (context.state.isAngryAlert ? 86 : 74),
+            leadingPadding: isActivityFullscreen ? 18 : 8
         )
-        .padding(.vertical, 12)
-        .padding(.horizontal, 14)
+        .padding(.vertical, isActivityFullscreen ? 20 : 12)
+        .padding(.horizontal, isActivityFullscreen ? 22 : 14)
+        .widgetURL(AbyssStandByEngine.widgetDeepLinkURL(host: "focus", launchNonce: context.state.launchNonce))
     }
 }
 
@@ -107,6 +115,7 @@ private struct EyeBubbleAlertRow: View {
     let pitchDeg: Double
     let angerLevel: Int
     let distractedSince: Date?
+    let irisStyleId: String
     let eyeSize: CGFloat
     let leadingPadding: CGFloat
 
@@ -122,7 +131,8 @@ private struct EyeBubbleAlertRow: View {
                 yawDeg: yawDeg,
                 pitchDeg: pitchDeg,
                 angerLevel: angerLevel,
-                bounceUp: bounceUp
+                bounceUp: bounceUp,
+                irisStyleId: irisStyleId
             )
             .padding(.leading, leadingPadding)
 
@@ -181,8 +191,8 @@ private struct WidgetSpeechBubbleView: View {
                     ? Color(red: 0.72, green: 0.06, blue: 0.09)
                     : Color.white
             )
-            .lineLimit(2)
-            .minimumScaleFactor(0.75)
+            .lineLimit(3)
+            .minimumScaleFactor(0.68)
             .padding(.leading, 22)
             .padding(.trailing, 15)
             .padding(.vertical, 11)
