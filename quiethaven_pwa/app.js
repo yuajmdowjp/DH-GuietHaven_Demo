@@ -180,20 +180,24 @@ class QuietHavenApp {
       btnWipeLocalData: $('btnWipeLocalData'),
       btnPrintTeamPact: $('btnPrintTeamPact'),
 
-      // Adaptive OLED & Stage toggles
+      // Minimalist Desk Canvas & Collapsible Peek/Specs Controls
+      btnTogglePhonePeek: $('btnTogglePhonePeek'),
+      btnToggleSpecsDrawer: $('btnToggleSpecsDrawer'),
+      btnCloseSpecsDrawer: $('btnCloseSpecsDrawer'),
+      specsDrawer: $('specsDrawer'),
       btnToggleOledTheme: $('btnToggleOledTheme'),
       btnPhoneOledToggle: $('btnPhoneOledToggle'),
       btnTogglePureOled: $('btnTogglePureOled'),
       btnToggleStageFromPhone: $('btnToggleStageFromPhone'),
       colorblindSelect: $('colorblindSelect'),
-      stageTabs: Array.from(document.querySelectorAll('.stage-tab-btn')),
-      stagePaneCube: $('stagePaneCube'),
-      stagePanePod: $('stagePanePod'),
-      stagePaneQa: $('stagePaneQa'),
+      canvasStatusDot: $('canvasStatusDot'),
+      canvasStatusText: $('canvasStatusText'),
       walnutCube3d: $('walnutCube3d'),
+      blockTopFace: $('blockTopFace'),
+      blockTopGlyph: $('blockTopGlyph'),
+      blockUnderGlow: $('blockUnderGlow'),
       cubeDragArena: $('cubeDragArena'),
-      cubeFaces: Array.from(document.querySelectorAll('[data-cube-state]')),
-      cubeFaceBtns: Array.from(document.querySelectorAll('.cube-face-btn')),
+      carvedMedallions: Array.from(document.querySelectorAll('.carved-medallion')),
       nfcPayloadMonitor: $('nfcPayloadMonitor'),
       btnRotateNextCubeFace: $('btnRotateNextCubeFace'),
       btnRapidDebounceDemo: $('btnRapidDebounceDemo'),
@@ -206,8 +210,6 @@ class QuietHavenApp {
       btnStageAdvanceTask: $('btnStageAdvanceTask'),
       btnStageOpenTasks: $('btnStageOpenTasks'),
       stageOakStandPreview: $('stageOakStandPreview'),
-      demoStepBtns: Array.from(document.querySelectorAll('.demo-step-btn')),
-      demoNarratorStatus: $('demoNarratorStatus'),
       podDiorama: $('podDiorama'),
       podLinenCurtain: $('podLinenCurtain'),
       podDeskScene: $('podDeskScene'),
@@ -267,7 +269,7 @@ class QuietHavenApp {
   _applyOledTheme(enabled) {
     const isOn = Boolean(enabled);
     this.dom.phoneViewport.classList.toggle('oled-blackout', isOn);
-    this.dom.btnToggleOledTheme.textContent = `OLED 純黑立架：${isOn ? '開' : '關'}`;
+    this.dom.btnToggleOledTheme.textContent = `OLED：${isOn ? '開' : '關'}`;
     this.dom.btnPhoneOledToggle.textContent = isOn ? '紙感' : 'OLED';
   }
 
@@ -408,28 +410,32 @@ class QuietHavenApp {
 
     this.dom.btnPrintTeamPact.addEventListener('click', () => window.print());
 
-    // Judge Stage Tabs
-    this.dom.stageTabs.forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const target = btn.dataset.stageTab;
-        this.dom.stageTabs.forEach((b) => b.classList.toggle('active', b === btn));
-        this.dom.stagePaneCube.classList.toggle('hidden', target !== 'cube');
-        this.dom.stagePanePod.classList.toggle('hidden', target !== 'pod');
-        this.dom.stagePaneQa.classList.toggle('hidden', target !== 'qa');
-      });
+    // Collapsible Phone Peek & L1/Specs Drawers on Desktop
+    this.dom.btnTogglePhonePeek.addEventListener('click', () => {
+      const open = this.dom.appShell.classList.toggle('with-phone-peek');
+      this.dom.btnTogglePhonePeek.classList.toggle('active', open);
+    });
+    this.dom.btnToggleSpecsDrawer.addEventListener('click', () => {
+      this.dom.specsDrawer.classList.toggle('hidden');
+      this.dom.btnToggleSpecsDrawer.classList.toggle('active', !this.dom.specsDrawer.classList.contains('hidden'));
+    });
+    this.dom.btnCloseSpecsDrawer.addEventListener('click', () => {
+      this.dom.specsDrawer.classList.add('hidden');
+      this.dom.btnToggleSpecsDrawer.classList.remove('active');
     });
 
-    // 3D Walnut Cube Face Clicks & Rotate Next (simulate passive NFC tap + LAN sync)
-    this.dom.cubeFaces.forEach((face) => {
-      face.addEventListener('click', () => {
-        if (this._cubeJustDragged) return;
-        this.applyStateTransition(face.dataset.cubeState, { source: 'nfc' });
-      });
-    });
-    this.dom.cubeFaceBtns.forEach((btn) => {
-      btn.addEventListener('click', () => {
+    // Wood Block Carved Medallions & Top Face Flip
+    this.dom.carvedMedallions.forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
         this.applyStateTransition(btn.dataset.state, { source: 'nfc' });
       });
+    });
+    this.dom.blockTopFace.addEventListener('click', () => {
+      if (this._cubeJustDragged) return;
+      const order = [STATES.OPEN, STATES.FOCUS, STATES.RECHARGE];
+      const next = order[(order.indexOf(this.fsm.state) + 1) % order.length];
+      this.applyStateTransition(next, { source: 'nfc' });
     });
     this.dom.btnRotateNextCubeFace.addEventListener('click', () => {
       const order = [STATES.OPEN, STATES.FOCUS, STATES.RECHARGE];
@@ -460,14 +466,14 @@ class QuietHavenApp {
     const startPebbleSqueeze = (e) => {
       e.preventDefault();
       this.dom.btnStressPebble.classList.add('squeezed');
-      this.dom.pebbleFeedback.textContent = '無聲捏握定錨中… 已同步至手機 0 dB';
+      this.dom.pebbleFeedback.textContent = '定錨中…';
       this._triggerPhonePebbleReaction(true);
       this._publishSyncEvent({ type: 'pebble_squeeze', holding: true });
     };
     const endPebbleSqueeze = () => {
       if (!this.dom.btnStressPebble.classList.contains('squeezed')) return;
       this.dom.btnStressPebble.classList.remove('squeezed');
-      this.dom.pebbleFeedback.textContent = '點擊或長按 → 手機出現定錨漣漪';
+      this.dom.pebbleFeedback.textContent = '減壓石';
       this._triggerPhonePebbleReaction(false);
       this._publishSyncEvent({ type: 'pebble_squeeze', holding: false });
     };
@@ -488,24 +494,11 @@ class QuietHavenApp {
       this._showToast('已同步切換手機端展示「三段視覺流程卡」');
     });
 
-    this.dom.demoStepBtns.forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const stepId = Number(btn.dataset.demoStep);
-        this.dom.demoStepBtns.forEach((b) => b.classList.toggle('active', b === btn));
-        const step = NARRATOR_SCRIPT[stepId];
-        if (!step) return;
-        this.dom.demoNarratorStatus.textContent = step.text;
-        this._switchPhoneTab('companion', { broadcast: true });
-        this.applyStateTransition(step.state, { source: 'manual' });
-        this._setBufferCardOpen(stepId === 4, { broadcast: true });
-      });
-    });
-
     // L1 Micro-Pod Controls
     this.dom.sliderCurtain.addEventListener('input', (e) => {
       const pct = Number(e.target.value);
       this.dom.podLinenCurtain.style.width = `${pct}%`;
-      this.dom.valCurtain.textContent = `${pct}%（保留採光通透感）`;
+      this.dom.valCurtain.textContent = `${pct}%`;
     });
     this.dom.sliderCurtain.dispatchEvent(new Event('input'));
 
@@ -736,20 +729,19 @@ class QuietHavenApp {
 
   _bindCubeDrag() {
     const arena = this.dom.cubeDragArena;
-    const cube = this.dom.walnutCube3d;
+    const block = this.dom.walnutCube3d;
     let dragging = false;
     let startX = 0;
     let startY = 0;
-    let rotX = -24;
-    let rotY = -32;
     this._cubeJustDragged = false;
 
     arena.addEventListener('pointerdown', (e) => {
+      if (e.target.closest('.carved-medallion')) return;
       dragging = true;
       this._cubeJustDragged = false;
       startX = e.clientX;
       startY = e.clientY;
-      cube.classList.add('dragging');
+      block.classList.add('dragging');
       arena.setPointerCapture?.(e.pointerId);
     });
 
@@ -760,30 +752,23 @@ class QuietHavenApp {
       if (Math.hypot(dx, dy) > 8) {
         this._cubeJustDragged = true;
       }
-      const nextY = rotY + dx * 0.85;
-      const nextX = Math.max(-95, Math.min(20, rotX - dy * 0.85));
-      cube.style.transform = `rotateX(${nextX.toFixed(1)}deg) rotateY(${nextY.toFixed(1)}deg)`;
+      const rotY = Math.max(-28, Math.min(28, dx * 0.28));
+      const rotX = Math.max(-18, Math.min(24, 6 - dy * 0.22));
+      block.style.transform = `perspective(640px) rotateX(${rotX.toFixed(1)}deg) rotateY(${rotY.toFixed(1)}deg)`;
     });
 
     const releaseCube = (e) => {
       if (!dragging) return;
       dragging = false;
-      cube.classList.remove('dragging');
+      block.classList.remove('dragging');
       const dx = e.clientX - startX;
-      const dy = e.clientY - startY;
-      const finalY = rotY + dx * 0.85;
-      const finalX = Math.max(-95, Math.min(20, rotX - dy * 0.85));
-      cube.style.transform = '';
+      block.style.transform = '';
 
       if (this._cubeJustDragged) {
-        let nextState = STATES.FOCUS;
-        if (finalX < -52) {
-          nextState = STATES.OPEN;
-        } else if (finalY < -52) {
-          nextState = STATES.RECHARGE;
-        }
-        rotX = nextState === STATES.OPEN ? -86 : -16;
-        rotY = nextState === STATES.RECHARGE ? -102 : nextState === STATES.OPEN ? 0 : -12;
+        const order = [STATES.OPEN, STATES.FOCUS, STATES.RECHARGE];
+        const curIdx = order.indexOf(this.fsm.state);
+        const dir = dx >= 0 ? 1 : -1;
+        const nextState = order[(curIdx + dir + order.length) % order.length];
         this.applyStateTransition(nextState, { source: 'nfc' });
         setTimeout(() => {
           this._cubeJustDragged = false;
@@ -1094,17 +1079,23 @@ class QuietHavenApp {
       dot.classList.toggle('active', dot.dataset.mode === meta.modeParam);
     });
 
-    this.dom.walnutCube3d.classList.remove('show-open', 'show-focus', 'show-recharge');
-    this.dom.walnutCube3d.classList.add(`show-${meta.modeParam}`);
-    this.dom.cubeFaceBtns.forEach((btn) => {
+    this.dom.walnutCube3d.classList.remove('state-open', 'state-focus', 'state-recharge');
+    this.dom.walnutCube3d.classList.add(`state-${meta.modeParam}`);
+    this.dom.blockTopGlyph.textContent = STATE_GLYPHS[stateId];
+    this.dom.carvedMedallions.forEach((btn) => {
       btn.classList.toggle('active', btn.dataset.state === stateId);
     });
 
-    const baseHref = `${window.location.origin}${window.location.pathname}`;
-    const activeUri = buildNdefUri(stateId, baseHref);
-    this.dom.nfcPayloadMonitor.textContent =
-      `NDEF Payload (${meta.physicalLabel}): ${activeUri}\n` +
-      `Native Custom Scheme: quiethaven://v1/state?mode=${meta.modeParam}&src=nfc`;
+    const underGlowColor =
+      stateId === STATES.OPEN
+        ? 'rgba(94, 130, 109, 0.45)'
+        : stateId === STATES.FOCUS
+        ? 'rgba(217, 119, 6, 0.56)'
+        : 'rgba(96, 165, 250, 0.48)';
+    document.documentElement.style.setProperty('--under-glow', underGlowColor);
+    this.dom.canvasStatusText.textContent = `${meta.title}・${meta.subtitle}`;
+
+    this.dom.nfcPayloadMonitor.textContent = `?m=${meta.modeParam}&v=1`;
 
     this.dom.podMiniCube.style.background = meta.physicalHex;
     this.dom.podMiniCube.textContent = STATE_GLYPHS[stateId];
@@ -1311,21 +1302,31 @@ class QuietHavenApp {
   }
 
   _renderOakStandPreview() {
+    const pastelSvgs = {
+      circle:
+        '<svg width="42" height="32" viewBox="0 0 42 32"><path d="M5 9 Q13 4 21 9 T37 9 M5 17 Q13 12 21 17 T37 17 M5 25 Q13 20 21 25 T37 25" fill="none" stroke="#3B5B70" stroke-width="2" stroke-linecap="round"/></svg>',
+      triangle:
+        '<svg width="42" height="32" viewBox="0 0 42 32"><path d="M6 26 A15 15 0 0 1 36 26 M11 26 A10 10 0 0 1 31 26 M16 26 A5 5 0 0 1 26 26" fill="none" stroke="#7A4935" stroke-width="2" stroke-linecap="round"/></svg>',
+      node:
+        '<svg width="42" height="32" viewBox="0 0 42 32"><path d="M8 26 A14 14 0 0 1 34 26 Z" fill="rgba(180,128,42,0.28)" stroke="#7E5D20" stroke-width="1.8"/><path d="M13 26 A9 9 0 0 1 29 26" fill="none" stroke="#7E5D20" stroke-width="1.8"/></svg>',
+    };
+
     this.dom.stageOakStandPreview.innerHTML = '';
     this.taskCards.forEach((card, idx) => {
       const mini = document.createElement('div');
-      mini.className = 'oak-mini-card';
+      mini.className = 'pastel-card';
+      mini.dataset.slot = String(idx);
 
       const slotDiv = document.createElement('div');
-      slotDiv.className = 'oak-mini-slot';
+      slotDiv.className = 'pastel-card-slot-lbl';
       slotDiv.textContent = SLOT_TITLES[idx];
 
-      const iconBtn = document.createElement('button');
-      iconBtn.type = 'button';
-      iconBtn.className = 'oak-mini-icon-btn';
-      iconBtn.title = '點擊切換圖示並同步至手機';
-      iconBtn.textContent = ICON_GLYPHS[card.icon] || '○';
-      iconBtn.addEventListener('click', () => {
+      const artBtn = document.createElement('button');
+      artBtn.type = 'button';
+      artBtn.className = 'pastel-card-art';
+      artBtn.title = '點擊切換圖樣並同步至手機';
+      artBtn.innerHTML = pastelSvgs[card.icon] || pastelSvgs.circle;
+      artBtn.addEventListener('click', () => {
         const nextIdx = (CARD_ICONS.indexOf(card.icon) + 1) % CARD_ICONS.length;
         this.taskCards[idx].icon = CARD_ICONS[nextIdx];
         this.taskCards = saveTaskCards(this.taskCards);
@@ -1334,15 +1335,15 @@ class QuietHavenApp {
         this._publishSyncEvent({
           type: 'task_cards',
           task_cards: this.taskCards,
-          highlight_toast: `🪵 ${SLOT_TITLES[idx]}符號已切換並同步`,
+          highlight_toast: `🪵 ${SLOT_TITLES[idx]}圖樣已切換並同步`,
         });
       });
 
       const input = document.createElement('input');
       input.type = 'text';
-      input.className = 'oak-mini-input';
+      input.className = 'pastel-card-input';
       input.maxLength = MAX_TASK_LABEL_LEN;
-      input.placeholder = '點擊編輯';
+      input.placeholder = '步驟文字';
       input.value = card.label_short;
       input.addEventListener('input', (e) => {
         this.taskCards[idx].label_short = e.target.value;
@@ -1355,7 +1356,7 @@ class QuietHavenApp {
         });
       });
 
-      mini.append(slotDiv, iconBtn, input);
+      mini.append(slotDiv, artBtn, input);
       this.dom.stageOakStandPreview.append(mini);
     });
   }
