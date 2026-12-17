@@ -96,9 +96,9 @@ export function createDefaultPreferences() {
 
 export function createDefaultTaskCards() {
   return [
-    { slot_index: 0, icon: 'circle', label_short: '完成核心模組原型驗證' },
-    { slot_index: 1, icon: 'triangle', label_short: '整理 35 秒實機 Demo 順序' },
-    { slot_index: 2, icon: 'node', label_short: '與隊友文字確認簡報微調' },
+    { slot_index: 0, icon: 'circle', label_short: '先抓簡報 3 頁核心結論' },
+    { slot_index: 1, icon: 'triangle', label_short: '補上預算與時程對照圖' },
+    { slot_index: 2, icon: 'node', label_short: '傳文字訊息請主管確認' },
   ];
 }
 

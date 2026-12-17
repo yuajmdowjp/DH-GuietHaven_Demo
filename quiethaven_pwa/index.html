@@ -15,7 +15,7 @@
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="icon" type="image/png" href="./favicon.png" />
   <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
-  <link rel="stylesheet" href="./styles.css?v=6" />
+  <link rel="stylesheet" href="./styles.css?v=7" />
 </head>
 <body>
   <div id="appShell" class="app-shell console-mode">
@@ -25,7 +25,7 @@
     <main id="deskConsole" class="desk-console" aria-label="物理伴行三件組工業設計手繪原型控制台">
       <div class="sketch-prototype-stage">
         <img
-          src="./prototype-sketch.jpg?v=6"
+          src="./prototype-sketch.jpg?v=7"
           alt="物理伴行三件組工業設計手繪稿"
           class="prototype-sketch-img"
           width="1240"
@@ -248,8 +248,19 @@
           <div class="local-cam-pip-label">端側記憶體偵測中</div>
         </div>
 
-        <!-- PANE 1: 守護 (3D Porcelain AbyssEye + Petting/Squish/Poke + Slide-to-Recharge) -->
+        <!-- PANE 1: 守護 (3m Hallway Beacon + 3D Porcelain AbyssEye + Single-Step Pastel Anchor + Slide-to-Recharge) -->
         <div id="phonePaneCompanion" class="phone-pane">
+          <!-- Upgrade 1: 3-Meter Hallway High-Contrast Beacon & 1-Tap Async Reply Card Trigger -->
+          <div id="hallwayBeaconBar" class="hallway-beacon state-open" role="region" aria-label="走道三公尺狀態立牌">
+            <div class="beacon-main">
+              <span id="hallwayBeaconGlyph" class="beacon-glyph" aria-hidden="true">☀</span>
+              <span id="hallwayBeaconTitle" class="beacon-title">開放交流・歡迎討論</span>
+            </div>
+            <button id="btnOpenAsyncCard" type="button" class="beacon-async-btn" title="展開非同步留言狀態卡">
+              💬 留言卡
+            </button>
+          </div>
+
           <div class="companion-stage" id="eyeStageContainer">
             <div
               id="eyeInteractZone"
@@ -269,6 +280,31 @@
             <div id="rechargeTelemetry" class="recharge-telemetry hidden">
               <span id="rechargeTimerDisplay" class="recharge-timer mono">10:00</span>
               <span id="breathCueBadge" class="breath-cue">吸氣 4 秒</span>
+            </div>
+
+            <!-- Upgrade 4: ADHD Single-Step Pastel Visual Anchor Card right on Main Screen -->
+            <div id="companionAnchorCard" class="companion-anchor-card pastel-theme-circle" aria-label="單一步驟視覺錨點">
+              <button
+                id="btnAnchorSwitchTab"
+                type="button"
+                class="anchor-card-body"
+                title="點擊編輯或拆解三段流程卡"
+              >
+                <span id="anchorCardArt" class="anchor-card-art" aria-hidden="true"></span>
+                <span class="anchor-card-copy">
+                  <span id="anchorCardSlotTag" class="anchor-card-slot">現在進行 · 1/3</span>
+                  <span id="anchorCardLabel" class="anchor-card-title">先抓簡報 3 頁核心結論</span>
+                </span>
+              </button>
+              <button
+                id="btnCompleteAnchorStep"
+                type="button"
+                class="anchor-done-btn"
+                title="完成此步，推進下一張小卡"
+                aria-label="完成此步驟並推進下一張卡"
+              >
+                ✓
+              </button>
             </div>
 
             <div id="slideToRechargeTrack" class="slide-track" role="slider" aria-label="右滑進入弦月充能或緩衝卡">
@@ -357,7 +393,18 @@
         <div id="phonePanePrivacy" class="phone-pane hidden">
           <div class="scroll-pane">
             <div class="paper-card">
-              <h4>三段視覺流程卡（上限 3 張・每張 ≤ 24 字）</h4>
+              <h4>三段視覺流程卡（極簡圖示拆解・上限 3 張 ≤ 24 字）</h4>
+              <div class="preset-decomp-box">
+                <div class="preset-decomp-lbl">模糊口頭交辦 → 一鍵拆解為三張單步圖示卡：</div>
+                <div class="preset-chip-row">
+                  <button type="button" class="chip-btn" data-task-preset="boss">💼 主管模糊交辦</button>
+                  <button type="button" class="chip-btn" data-task-preset="class">🎓 課堂分組專題</button>
+                  <button type="button" class="chip-btn" data-task-preset="urgent">🛠️ 會議臨時插單</button>
+                </div>
+                <div id="presetQuotePreview" class="preset-quote-note">
+                  原話：「那個提案順便改一改晚點看」→ 已拆解為單步視覺錨點
+                </div>
+              </div>
               <div id="drawerTaskList"></div>
               <div class="btn-row">
                 <button id="btnAdvanceTask" type="button" class="action-btn accent">完成「現在進行」→ 下一步推進</button>
@@ -416,22 +463,55 @@
           <button type="button" class="bottom-tab-btn" data-phone-tab="privacy">流程・隱私</button>
         </nav>
 
-        <!-- FR-14: Fullscreen Digital Wordless Crescent Buffer Card -->
-        <div id="bufferCardOverlay" class="buffer-card-overlay hidden" role="dialog" aria-modal="true" aria-label="全螢幕無字弦月緩衝卡">
-          <div class="buffer-card-frame">
-            <svg width="148" height="148" viewBox="0 0 152 152" aria-hidden="true">
-              <circle cx="76" cy="76" r="66" fill="none" stroke="rgba(47,111,143,0.18)" stroke-width="6" />
-              <circle cx="76" cy="76" r="66" fill="none" stroke="#2F6F8F" stroke-width="6" stroke-dasharray="310 105" stroke-linecap="round" transform="rotate(-90 76 76)" />
-              <path d="M 88 46 A 30 30 0 1 0 106 94 A 24 24 0 1 1 88 46 Z" fill="#2F6F8F" />
-            </svg>
-            <div class="buffer-time-label mono" id="bufferCardMinutesText">10 min</div>
+        <!-- Upgrade 1: Colleague-Facing Polite Async Message Status Card Modal -->
+        <div id="asyncCardOverlay" class="async-card-overlay hidden" role="dialog" aria-modal="true" aria-label="非同步留言狀態卡">
+          <div class="async-card-sheet">
+            <div id="asyncCardBadge" class="async-card-badge">◎ 深度專注中</div>
+            <p id="asyncCardMessage" class="async-card-message">
+              目前進入深度專注心流，非緊急事項請先文字留言，預計 30 分鐘後回覆 🟠
+            </p>
+            <div class="async-card-actions">
+              <button id="btnModalCopyAsync" type="button" class="action-btn accent">📋 複製非同步狀態語</button>
+              <button id="btnCloseAsyncCard" type="button" class="action-btn">返回</button>
+            </div>
           </div>
-          <div class="buffer-tap-hint">輕觸任意處返回眼靈陪伴</div>
+        </div>
+
+        <!-- Upgrade 3 (FR-14): Pure Matte Wordless Business-Card Crescent Buffer Card with Live 10m Arc -->
+        <div id="bufferCardOverlay" class="buffer-card-overlay hidden" role="dialog" aria-modal="true" aria-label="無字圖示弦月緩衝卡">
+          <div class="buffer-card-frame">
+            <span class="buffer-card-inner-rim" aria-hidden="true"></span>
+            <svg class="buffer-card-svg" width="164" height="164" viewBox="0 0 152 152" aria-hidden="true">
+              <circle cx="76" cy="76" r="66" fill="none" stroke="rgba(47,111,143,0.16)" stroke-width="5.5" />
+              <circle
+                id="bufferCardArcCircle"
+                cx="76"
+                cy="76"
+                r="66"
+                fill="none"
+                stroke="#2F6F8F"
+                stroke-width="5.5"
+                stroke-dasharray="414.69"
+                stroke-dashoffset="0"
+                stroke-linecap="round"
+                transform="rotate(-90 76 76)"
+              />
+              <path d="M 88 43 A 30 30 0 1 0 107 91 A 24 24 0 1 1 88 43 Z" fill="#2F6F8F" />
+              <path
+                d="M 52 110 Q 64 105 76 110 T 100 110"
+                fill="none"
+                stroke="rgba(47,111,143,0.55)"
+                stroke-width="2.4"
+                stroke-linecap="round"
+              />
+            </svg>
+            <div class="buffer-time-label mono" id="bufferCardMinutesText">10:00</div>
+          </div>
         </div>
       </div>
     </section>
   </div>
 
-  <script type="module" src="./app.js?v=6"></script>
+  <script type="module" src="./app.js?v=7"></script>
 </body>
 </html>

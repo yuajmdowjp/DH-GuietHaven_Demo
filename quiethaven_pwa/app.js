@@ -32,9 +32,45 @@ import {
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
 const ICON_GLYPHS = {
-  circle: '○',
-  triangle: '△',
-  node: '─○─',
+  circle: '🌊',
+  triangle: '🌈',
+  node: '🌅',
+};
+
+const PASTEL_CARD_SVGS = {
+  circle:
+    '<svg width="26" height="20" viewBox="0 0 46 36" aria-hidden="true"><path d="M5 10 Q14 4 23 10 T41 10 M5 19 Q14 13 23 19 T41 19 M5 28 Q14 22 23 28 T41 28" fill="none" stroke="#2F546E" stroke-width="2.6" stroke-linecap="round"/></svg>',
+  triangle:
+    '<svg width="26" height="20" viewBox="0 0 46 36" aria-hidden="true"><path d="M6 30 A17 17 0 0 1 40 30 M12 30 A11 11 0 0 1 34 30 M18 30 A5 5 0 0 1 28 30" fill="none" stroke="#7A4430" stroke-width="2.5" stroke-linecap="round"/></svg>',
+  node:
+    '<svg width="26" height="20" viewBox="0 0 46 36" aria-hidden="true"><path d="M6 31 A17 17 0 0 1 40 31 Z" fill="rgba(180,136,42,0.28)" stroke="#75581E" stroke-width="2.2"/><path d="M13 31 A10 10 0 0 1 33 31" fill="none" stroke="#75581E" stroke-width="2.1"/></svg>',
+};
+
+const FUZZY_TASK_PRESETS = {
+  boss: {
+    quote: '原話：「那個提案順便改一改晚點看」→ 已拆解為 3 張單步圖示卡',
+    cards: [
+      { slot_index: 0, icon: 'circle', label_short: '先抓簡報 3 頁核心結論' },
+      { slot_index: 1, icon: 'triangle', label_short: '補上預算與時程對照圖' },
+      { slot_index: 2, icon: 'node', label_short: '傳文字訊息請主管確認' },
+    ],
+  },
+  class: {
+    quote: '原話：「你們這組把期末專題整理一下」→ 已拆解為 3 張單步圖示卡',
+    cards: [
+      { slot_index: 0, icon: 'circle', label_short: '列出 3 個受眾真實痛點' },
+      { slot_index: 1, icon: 'triangle', label_short: '截圖放進實機操作流程' },
+      { slot_index: 2, icon: 'node', label_short: '貼群組請組員確認分工' },
+    ],
+  },
+  urgent: {
+    quote: '原話：「剛剛客戶講的那幾個問題先處理」→ 已拆解為 3 張單步圖示卡',
+    cards: [
+      { slot_index: 0, icon: 'circle', label_short: '重現並截圖首要異常畫面' },
+      { slot_index: 1, icon: 'triangle', label_short: '修補邏輯並跑過本機測試' },
+      { slot_index: 2, icon: 'node', label_short: '更新狀態卡回覆預計時間' },
+    ],
+  },
 };
 
 const STATE_GLYPHS = {
@@ -68,6 +104,9 @@ class QuietHavenApp {
     this.toastTimerId = null;
     this.calmMsgTimerId = null;
     this.pebbleReleaseTimerId = null;
+    this.pebbleBreathIntervalId = null;
+    this.pebbleHoldStartMs = null;
+    this.pebbleLastPhase = null;
     this.wakeLock = null;
     this.nfcReader = null;
     this.clientId = `qh_${Math.random().toString(36).slice(2, 10)}`;
@@ -121,7 +160,29 @@ class QuietHavenApp {
       btnOpenBufferCard: $('btnOpenBufferCard'),
       btnOpenPactShortcut: $('btnOpenPactShortcut'),
       bufferCardOverlay: $('bufferCardOverlay'),
+      bufferCardArcCircle: $('bufferCardArcCircle'),
       bufferCardMinutesText: $('bufferCardMinutesText'),
+
+      // Upgrade 1: 3m Hallway Beacon & Async Status Modal
+      hallwayBeaconBar: $('hallwayBeaconBar'),
+      hallwayBeaconGlyph: $('hallwayBeaconGlyph'),
+      hallwayBeaconTitle: $('hallwayBeaconTitle'),
+      btnOpenAsyncCard: $('btnOpenAsyncCard'),
+      asyncCardOverlay: $('asyncCardOverlay'),
+      asyncCardBadge: $('asyncCardBadge'),
+      asyncCardMessage: $('asyncCardMessage'),
+      btnModalCopyAsync: $('btnModalCopyAsync'),
+      btnCloseAsyncCard: $('btnCloseAsyncCard'),
+
+      // Upgrade 4: Main Screen Single-Step Pastel Anchor & Breakdown Presets
+      companionAnchorCard: $('companionAnchorCard'),
+      btnAnchorSwitchTab: $('btnAnchorSwitchTab'),
+      anchorCardArt: $('anchorCardArt'),
+      anchorCardSlotTag: $('anchorCardSlotTag'),
+      anchorCardLabel: $('anchorCardLabel'),
+      btnCompleteAnchorStep: $('btnCompleteAnchorStep'),
+      taskPresetBtns: Array.from(document.querySelectorAll('[data-task-preset]')),
+      presetQuotePreview: $('presetQuotePreview'),
 
       // Phone bottom tabs & panes
       phoneTabs: Array.from(document.querySelectorAll('[data-phone-tab]')),
@@ -253,6 +314,52 @@ class QuietHavenApp {
         if (target) {
           this.applyStateTransition(target, { source: 'manual' });
         }
+      });
+    });
+
+    // Upgrade 1: 3m Hallway Beacon & Polite Async Reply Card Modal
+    this.dom.btnOpenAsyncCard.addEventListener('click', () => {
+      this.dom.asyncCardOverlay.classList.remove('hidden');
+    });
+    this.dom.btnCloseAsyncCard.addEventListener('click', () => {
+      this.dom.asyncCardOverlay.classList.add('hidden');
+    });
+    this.dom.asyncCardOverlay.addEventListener('click', (e) => {
+      if (e.target === this.dom.asyncCardOverlay) {
+        this.dom.asyncCardOverlay.classList.add('hidden');
+      }
+    });
+    this.dom.btnModalCopyAsync.addEventListener('click', () => {
+      this._copyText(STATE_META[this.fsm.state].asyncReplyTemplate, '已複製禮貌非同步狀態語');
+      this.dom.asyncCardOverlay.classList.add('hidden');
+    });
+
+    // Upgrade 4: Main-Screen Single-Step Anchor Card & Fuzzy Instruction Breakdown Presets
+    this.dom.btnAnchorSwitchTab.addEventListener('click', () => {
+      this._switchPhoneTab('privacy');
+    });
+    this.dom.btnCompleteAnchorStep.addEventListener('click', () => {
+      this._advanceTaskFlow({ broadcast: true });
+    });
+    this.dom.taskPresetBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const key = btn.dataset.taskPreset;
+        const preset = FUZZY_TASK_PRESETS[key];
+        if (!preset) return;
+        this.activeCardSlot = 0;
+        this.taskCards = saveTaskCards(preset.cards);
+        this.dom.presetQuotePreview.textContent = preset.quote;
+        this.dom.taskPresetBtns.forEach((b) => b.classList.toggle('active', b === btn));
+        this._renderTaskCards();
+        this._renderStorageInspector();
+        this.eyeRenderer.triggerGentleSquish();
+        this._showToast('已拆解為 3 張極簡圖示單步卡並同步至卡座');
+        this._publishSyncEvent({
+          type: 'task_cards',
+          task_cards: this.taskCards,
+          active_slot: 0,
+          highlight_toast: `🪵 已拆解現在進行：「${this.taskCards[0].label_short}」`,
+        });
       });
     });
 
@@ -671,9 +778,11 @@ class QuietHavenApp {
   _setRechargeMinutes(mins, { broadcast = true } = {}) {
     this.dialMinutes = mins;
     this.prefs = savePreferences({ ...this.prefs, recharge_minutes: mins });
-    this.dom.bufferCardMinutesText.textContent = `${mins} min`;
     if (this.fsm.state === STATES.RECHARGE) {
       this._startRechargeCountdown(mins * 60);
+    } else {
+      this.countdownRemainingSec = mins * 60;
+      this._updateBufferCardArc();
     }
     this._syncPreferencesInputs();
     this._renderDurationDial();
@@ -797,8 +906,22 @@ class QuietHavenApp {
     }
   }
 
+  _updateBufferCardArc() {
+    const CIRCUMFERENCE = 414.69;
+    const totalSec = Math.max(1, this.prefs.recharge_minutes * 60);
+    const remSec =
+      this.fsm.state === STATES.RECHARGE ? Math.max(0, this.countdownRemainingSec) : totalSec;
+    const fraction = Math.max(0, Math.min(1, remSec / totalSec));
+    const offset = CIRCUMFERENCE * (1 - fraction);
+    this.dom.bufferCardArcCircle?.setAttribute('stroke-dashoffset', offset.toFixed(2));
+    this.dom.bufferCardMinutesText.textContent = formatCountdownMMSS(remSec);
+  }
+
   _setBufferCardOpen(isOpen, { broadcast = false } = {}) {
-    this.dom.bufferCardMinutesText.textContent = `${this.prefs.recharge_minutes} min`;
+    if (isOpen && this.fsm.state !== STATES.RECHARGE) {
+      this.applyStateTransition(STATES.RECHARGE, { source: 'manual', broadcast });
+    }
+    this._updateBufferCardArc();
     this.dom.bufferCardOverlay.classList.toggle('hidden', !isOpen);
     this.dom.btnConsoleBufferCard?.classList.toggle('active', Boolean(isOpen));
     if (broadcast) {
@@ -839,21 +962,56 @@ class QuietHavenApp {
       window.clearTimeout(this.pebbleReleaseTimerId);
       this.pebbleReleaseTimerId = null;
     }
+    if (this.pebbleBreathIntervalId !== null) {
+      window.clearInterval(this.pebbleBreathIntervalId);
+      this.pebbleBreathIntervalId = null;
+    }
 
     if (holding) {
+      this.pebbleHoldStartMs = Date.now();
+      this.pebbleLastPhase = null;
       this.dom.pebbleRippleRing.classList.add('active');
       this.eyeRenderer.setPetting(true);
-      this._triggerHaptic([30, 45, 25]);
-      this._showCalmInteraction('🫧 矽膠減壓石無聲觸覺定錨中（0 dB）');
+      if (this.calmMsgTimerId !== null) {
+        window.clearTimeout(this.calmMsgTimerId);
+        this.calmMsgTimerId = null;
+      }
+
+      const tickPebbleBreath = () => {
+        const elapsed = Date.now() - (this.pebbleHoldStartMs || Date.now());
+        const cycle = evaluateBreathCycle(elapsed, '4-4');
+        if (cycle.phase !== this.pebbleLastPhase) {
+          this.pebbleLastPhase = cycle.phase;
+          this._triggerHaptic(cycle.phase === 'inhale' ? [18] : [12]);
+        }
+        this.dom.calmInteractionPill.textContent =
+          cycle.phase === 'inhale'
+            ? '🫧 握石定錨｜跟著慢吸氣 4 秒… (0 dB)'
+            : '🫧 握石定錨｜慢慢吐氣放鬆 4 秒… (0 dB)';
+        this.dom.calmInteractionPill.classList.remove('hidden');
+      };
+
+      tickPebbleBreath();
+      this.pebbleBreathIntervalId = window.setInterval(tickPebbleBreath, 250);
+
       if (this.fsm.state !== STATES.RECHARGE) {
-        this.dom.moodTagText.textContent = '[ANCHOR] · 減壓石安心陪伴';
+        this.dom.moodTagText.textContent = '[ANCHOR] · 減壓石慢呼吸同調中';
       }
     } else {
+      const heldMs = this.pebbleHoldStartMs ? Date.now() - this.pebbleHoldStartMs : 0;
+      this.pebbleHoldStartMs = null;
+      this.pebbleLastPhase = null;
+      if (heldMs >= 3500) {
+        this.eyeRenderer.triggerGentleSquish();
+        this._showCalmInteraction('✨ 觸覺呼吸定錨完成 · 焦慮節奏已平穩');
+      } else {
+        this._showCalmInteraction('🫧 矽膠減壓石無聲觸覺安定（0 dB）');
+      }
       this.pebbleReleaseTimerId = window.setTimeout(() => {
         this.dom.pebbleRippleRing.classList.remove('active');
         this.eyeRenderer.setPetting(false);
         this._updateMoodTagLabel();
-      }, 650);
+      }, 700);
     }
   }
 
@@ -967,6 +1125,19 @@ class QuietHavenApp {
       dot.classList.toggle('active', dot.dataset.mode === meta.modeParam);
     });
 
+    // Upgrade 1: Update 3-meter Hallway Beacon & Async Status Modal
+    this.dom.hallwayBeaconBar.classList.remove('state-open', 'state-focus', 'state-recharge');
+    this.dom.hallwayBeaconBar.classList.add(`state-${meta.modeParam}`);
+    this.dom.hallwayBeaconGlyph.textContent = STATE_GLYPHS[stateId];
+    this.dom.hallwayBeaconTitle.textContent =
+      stateId === STATES.OPEN
+        ? '開放交流・歡迎討論'
+        : stateId === STATES.FOCUS
+        ? '深度專注・請傳文字'
+        : '充能暫休・請勿打擾';
+    this.dom.asyncCardBadge.textContent = `${STATE_GLYPHS[stateId]} ${meta.title}`;
+    this.dom.asyncCardMessage.textContent = meta.asyncReplyTemplate;
+
     this.dom.walnutBlock.classList.remove('state-open', 'state-focus', 'state-recharge');
     this.dom.walnutBlock.classList.add(`state-${meta.modeParam}`);
     this.dom.carvedBtns.forEach((btn) => {
@@ -989,12 +1160,14 @@ class QuietHavenApp {
     this._stopRechargeCountdown();
     this.countdownRemainingSec = Math.max(0, Math.floor(seconds));
     this.dom.rechargeTimerDisplay.textContent = formatCountdownMMSS(this.countdownRemainingSec);
+    this._updateBufferCardArc();
     this.dom.phoneViewport.classList.remove('completion-pulse');
 
     this.countdownTimerId = window.setInterval(() => {
       if (this.countdownRemainingSec > 0) {
         this.countdownRemainingSec -= 1;
         this.dom.rechargeTimerDisplay.textContent = formatCountdownMMSS(this.countdownRemainingSec);
+        this._updateBufferCardArc();
         if (this.countdownRemainingSec === 0) {
           this._onRechargeCountdownZero();
         }
@@ -1116,6 +1289,23 @@ class QuietHavenApp {
   _renderTaskCards() {
     this._renderPhoneTaskList();
     this._renderOakStandPreview();
+    this._renderCompanionAnchorCard();
+  }
+
+  _renderCompanionAnchorCard() {
+    const slotIdx = Math.max(0, Math.min(2, Number(this.activeCardSlot) || 0));
+    const card = this.taskCards[slotIdx] || this.taskCards[0];
+    if (!card || !this.dom.companionAnchorCard) return;
+    const iconKey = CARD_ICONS.includes(card.icon) ? card.icon : 'circle';
+    this.dom.companionAnchorCard.classList.remove(
+      'pastel-theme-circle',
+      'pastel-theme-triangle',
+      'pastel-theme-node'
+    );
+    this.dom.companionAnchorCard.classList.add(`pastel-theme-${iconKey}`);
+    this.dom.anchorCardArt.innerHTML = PASTEL_CARD_SVGS[iconKey] || PASTEL_CARD_SVGS.circle;
+    this.dom.anchorCardSlotTag.textContent = `${SLOT_TITLES[slotIdx]} · ${slotIdx + 1}/3`;
+    this.dom.anchorCardLabel.textContent = card.label_short || '（點擊拆解或填入單一步驟）';
   }
 
   _renderPhoneTaskList() {
@@ -1127,11 +1317,12 @@ class QuietHavenApp {
         row.classList.add('active-slot');
       }
 
+      const iconKey = CARD_ICONS.includes(card.icon) ? card.icon : 'circle';
       const iconBtn = document.createElement('button');
       iconBtn.type = 'button';
-      iconBtn.className = 'icon-cycle-btn';
-      iconBtn.title = '切換視覺符號';
-      iconBtn.textContent = ICON_GLYPHS[card.icon] || '○';
+      iconBtn.className = `icon-cycle-btn pastel-btn-${iconKey}`;
+      iconBtn.title = '切換粉彩小卡圖樣';
+      iconBtn.innerHTML = PASTEL_CARD_SVGS[iconKey] || PASTEL_CARD_SVGS.circle;
       iconBtn.addEventListener('click', () => {
         const nextIdx = (CARD_ICONS.indexOf(card.icon) + 1) % CARD_ICONS.length;
         this.taskCards[idx].icon = CARD_ICONS[nextIdx];
@@ -1162,6 +1353,7 @@ class QuietHavenApp {
         this.taskCards = saveTaskCards(this.taskCards);
         counter.textContent = `${Array.from(this.taskCards[idx].label_short).length}/${MAX_TASK_LABEL_LEN}`;
         this._renderOakStandPreview();
+        this._renderCompanionAnchorCard();
         this._renderStorageInspector();
         this._publishSyncEvent({ type: 'task_cards', task_cards: this.taskCards });
       });
@@ -1192,7 +1384,7 @@ class QuietHavenApp {
     this.dom.prefBreathPattern.value = this.prefs.breath_pattern;
     this.dom.prefHaptic.checked = Boolean(this.prefs.haptic_enabled);
     this.dom.prefOptInGaze.checked = Boolean(this.prefs.opt_in_gaze_focus);
-    this.dom.bufferCardMinutesText.textContent = `${this.prefs.recharge_minutes} min`;
+    this._updateBufferCardArc();
 
     this.dom.rechargePresetBtns.forEach((btn) => {
       btn.classList.toggle('active', Number(btn.dataset.rechargePreset) === this.prefs.recharge_minutes);
@@ -1432,10 +1624,10 @@ class QuietHavenApp {
       if ('caches' in window) {
         const keys = await window.caches.keys();
         await Promise.all(
-          keys.filter((k) => k !== 'quiethaven-abyss-v6').map((k) => window.caches.delete(k))
+          keys.filter((k) => k !== 'quiethaven-abyss-v7').map((k) => window.caches.delete(k))
         );
       }
-      const reg = await navigator.serviceWorker.register('./sw.js?v=6', { updateViaCache: 'none' });
+      const reg = await navigator.serviceWorker.register('./sw.js?v=7', { updateViaCache: 'none' });
       reg.update().catch(() => {});
       this.dom.swStatusValue.textContent = reg.active ? '離線快取已就緒（飛航可用）' : '已註冊離線快取';
     } catch {
