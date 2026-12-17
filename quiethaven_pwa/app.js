@@ -1209,11 +1209,15 @@ class QuietHavenApp {
       this.dom.swStatusValue.textContent = '瀏覽器不支援 SW';
       return;
     }
+    if (!window.isSecureContext) {
+      this.dom.swStatusValue.textContent = 'LAN HTTP 模式（HTTPS/localhost 啟用離線快取）';
+      return;
+    }
     try {
       const reg = await navigator.serviceWorker.register('./sw.js');
       this.dom.swStatusValue.textContent = reg.active ? 'Cache-First 已就緒（飛航可用）' : '已註冊離線快取';
     } catch {
-      this.dom.swStatusValue.textContent = '需 HTTP/HTTPS 伺服器啟用離線快取';
+      this.dom.swStatusValue.textContent = '需 HTTPS / localhost 啟用離線快取';
     }
   }
 
@@ -1235,8 +1239,21 @@ class QuietHavenApp {
 
   async _copyText(text, successMsg) {
     try {
-      await navigator.clipboard.writeText(text);
-      this._showToast(successMsg);
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(text);
+        this._showToast(successMsg);
+        return;
+      }
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.focus();
+      textarea.select();
+      const copied = document.execCommand('copy');
+      document.body.removeChild(textarea);
+      this._showToast(copied ? successMsg : '請手動選取文字複製');
     } catch {
       this._showToast('請手動選取文字複製');
     }

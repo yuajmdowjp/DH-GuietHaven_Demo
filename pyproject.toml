@@ -1,0 +1,9 @@
+[project]
+name = "quiethaven-demo"
+version = "0.1.0"
+description = "QuietHaven 靜伴空間 × AbyssGaze — Offline-First PWA & Demo Server"
+requires-python = ">=3.9"
+dependencies = []
+
+[tool.uv]
+package = false
