@@ -112,6 +112,8 @@ class QuietHavenApp {
     this.clientId = `qh_${Math.random().toString(36).slice(2, 10)}`;
     this.activePhoneTab = 'companion';
     this.activeCardSlot = 0;
+    this.cubeSpinDeg =
+      this.fsm.state === STATES.FOCUS ? -120 : this.fsm.state === STATES.RECHARGE ? -240 : 0;
     this.syncEventSource = null;
 
     // Dial minutes (for DurationWheelDial display, snapped cleanly)
@@ -228,6 +230,7 @@ class QuietHavenApp {
       // Pure 3-Object Figure 4 Sketch Prototype Console
       consoleSyncDot: $('consoleSyncDot'),
       cubeDragArena: $('cubeDragArena'),
+      cubeCameraRig: $('cubeCameraRig'),
       walnutBlock: $('walnutBlock'),
       blockTopFace: $('blockTopFace'),
       btnBlockFlipArrow: $('btnBlockFlipArrow'),
@@ -454,21 +457,23 @@ class QuietHavenApp {
 
     this.dom.btnPrintTeamPact.addEventListener('click', () => window.print());
 
-    // Console ① Walnut Wood Block: carved buttons + top face flip + <-> arrow
+    // Console ① True 3D Flippable Square Walnut Cube: click any face or <-> arrow
     const cycleNextBlockState = () => {
       const order = [STATES.OPEN, STATES.FOCUS, STATES.RECHARGE];
       const next = order[(order.indexOf(this.fsm.state) + 1) % order.length];
-      this.applyStateTransition(next, { source: 'nfc' });
+      this.applyStateTransition(next, { source: 'manual' });
     };
     this.dom.carvedBtns.forEach((btn) => {
       btn.addEventListener('click', (e) => {
         e.stopPropagation();
-        this.applyStateTransition(btn.dataset.state, { source: 'nfc' });
+        if (this._cubeJustDragged) return;
+        const targetState = btn.dataset.state;
+        if (!targetState || targetState === this.fsm.state) {
+          cycleNextBlockState();
+        } else {
+          this.applyStateTransition(targetState, { source: 'manual' });
+        }
       });
-    });
-    this.dom.blockTopFace.addEventListener('click', () => {
-      if (this._cubeJustDragged) return;
-      cycleNextBlockState();
     });
     this.dom.btnBlockFlipArrow.addEventListener('click', cycleNextBlockState);
 
@@ -724,50 +729,55 @@ class QuietHavenApp {
 
   _bindCubeDrag() {
     const arena = this.dom.cubeDragArena;
-    const block = this.dom.walnutBlock;
+    const rig = this.dom.cubeCameraRig;
     let dragging = false;
+    let captured = false;
     let startX = 0;
     let startY = 0;
     this._cubeJustDragged = false;
 
     arena.addEventListener('pointerdown', (e) => {
-      if (e.target.closest('.carved-btn')) return;
       dragging = true;
+      captured = false;
       this._cubeJustDragged = false;
       startX = e.clientX;
       startY = e.clientY;
-      block.classList.add('dragging');
-      arena.setPointerCapture?.(e.pointerId);
     });
 
     arena.addEventListener('pointermove', (e) => {
       if (!dragging) return;
       const dx = e.clientX - startX;
       const dy = e.clientY - startY;
-      if (Math.hypot(dx, dy) > 8) {
-        this._cubeJustDragged = true;
+      if (Math.hypot(dx, dy) > 7) {
+        if (!captured) {
+          captured = true;
+          this._cubeJustDragged = true;
+          rig.classList.add('dragging');
+          arena.setPointerCapture?.(e.pointerId);
+        }
+        const pitch = Math.max(-68, Math.min(24, -27 - dy * 0.42));
+        const yaw = 38 + dx * 0.58;
+        rig.style.transform = `rotateX(${pitch.toFixed(1)}deg) rotateY(${yaw.toFixed(1)}deg)`;
       }
-      const shiftX = Math.max(-14, Math.min(14, dx * 0.16));
-      const shiftY = Math.max(-8, Math.min(8, dy * 0.1));
-      arena.style.transform = `translate(${shiftX.toFixed(1)}px, ${shiftY.toFixed(1)}px)`;
     });
 
     const releaseCube = (e) => {
       if (!dragging) return;
       dragging = false;
-      block.classList.remove('dragging');
+      rig.classList.remove('dragging');
+      rig.style.transform = '';
       const dx = e.clientX - startX;
-      arena.style.transform = '';
+      const dy = e.clientY - startY;
 
       if (this._cubeJustDragged) {
         const order = [STATES.OPEN, STATES.FOCUS, STATES.RECHARGE];
         const curIdx = order.indexOf(this.fsm.state);
-        const dir = dx >= 0 ? 1 : -1;
+        const dir = Math.abs(dx) >= Math.abs(dy) ? (dx >= 0 ? 1 : -1) : dy <= 0 ? 1 : -1;
         const nextState = order[(curIdx + dir + order.length) % order.length];
-        this.applyStateTransition(nextState, { source: 'nfc' });
+        this.applyStateTransition(nextState, { source: 'manual' });
         setTimeout(() => {
           this._cubeJustDragged = false;
-        }, 60);
+        }, 80);
       }
     };
 
@@ -1140,6 +1150,10 @@ class QuietHavenApp {
 
     this.dom.walnutBlock.classList.remove('state-open', 'state-focus', 'state-recharge');
     this.dom.walnutBlock.classList.add(`state-${meta.modeParam}`);
+    const targetMod = stateId === STATES.OPEN ? 0 : stateId === STATES.FOCUS ? -120 : -240;
+    const deltaDeg = ((((targetMod - this.cubeSpinDeg) % 360) + 540) % 360) - 180;
+    this.cubeSpinDeg += deltaDeg;
+    this.dom.walnutBlock.style.setProperty('--cube-spin-deg', `${this.cubeSpinDeg}deg`);
     this.dom.carvedBtns.forEach((btn) => {
       btn.classList.toggle('active', btn.dataset.state === stateId);
     });
@@ -1624,10 +1638,10 @@ class QuietHavenApp {
       if ('caches' in window) {
         const keys = await window.caches.keys();
         await Promise.all(
-          keys.filter((k) => k !== 'quiethaven-abyss-v7').map((k) => window.caches.delete(k))
+          keys.filter((k) => k !== 'quiethaven-abyss-v8').map((k) => window.caches.delete(k))
         );
       }
-      const reg = await navigator.serviceWorker.register('./sw.js?v=7', { updateViaCache: 'none' });
+      const reg = await navigator.serviceWorker.register('./sw.js?v=8', { updateViaCache: 'none' });
       reg.update().catch(() => {});
       this.dom.swStatusValue.textContent = reg.active ? '離線快取已就緒（飛航可用）' : '已註冊離線快取';
     } catch {

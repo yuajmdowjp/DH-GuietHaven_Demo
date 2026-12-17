@@ -92,6 +92,7 @@ select {
    ========================================================================== */
 .sketch-prototype-stage {
   position: relative;
+  container-type: inline-size;
   width: min(96vw, calc(94dvh * 1240 / 668), 1160px);
   aspect-ratio: 1240 / 668;
   background: #fdf7eb;
@@ -118,7 +119,7 @@ select {
   border-radius: 50%;
   background: #22c55e;
   opacity: 0.72;
-  z-index: 4;
+  z-index: 6;
   transition: background-color 0.2s ease, opacity 0.2s ease;
 }
 
@@ -132,22 +133,152 @@ select {
   inset: 0;
   width: 100%;
   height: 100%;
-  z-index: 3;
+  z-index: 2;
+  pointer-events: none;
 }
 
-/* ① Walnut Wood Block Under-Glow & Hotspots */
+/* ① True 3D Flippable Hand-Drawn Square Walnut Cube */
+.cube-3d-stage {
+  --cube-size: 160px;
+  --cube-size: 13.9cqw;
+  --cube-half: calc(var(--cube-size) / 2);
+  position: absolute;
+  left: 23.8%;
+  top: 48.2%;
+  width: calc(var(--cube-size) * 1.45);
+  height: calc(var(--cube-size) * 1.45);
+  transform: translate(-50%, -50%);
+  perspective: 92cqw;
+  display: grid;
+  place-items: center;
+  z-index: 5;
+  touch-action: none;
+  cursor: grab;
+}
+
+.cube-3d-stage:active {
+  cursor: grabbing;
+}
+
+.cube-camera-rig {
+  width: var(--cube-size);
+  height: var(--cube-size);
+  transform-style: preserve-3d;
+  transform: rotateX(-27deg) rotateY(38deg);
+  transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.cube-camera-rig.dragging {
+  transition: none;
+}
+
+.walnut-cube-3d {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transform: rotate3d(-1, -1, 1, var(--cube-spin-deg, 0deg));
+  transition: transform 0.62s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.cube-face-3d {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  margin: 0;
+  border: 1.5px solid #23140b;
+  border-radius: 7%;
+  background: #4e301b;
+  overflow: hidden;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  box-shadow: inset 0 0 0 1px rgba(255, 232, 200, 0.18);
+  transition: filter 0.45s ease;
+}
+
+.cube-face-3d.carved-btn {
+  cursor: pointer;
+}
+
+.cube-face-3d img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+
+/* Keep Crescent Moon gracefully upright across all 3 isometric slots */
+.cube-face-3d img.crescent-orient {
+  transform: scale(1.02);
+}
+
+.face-top {
+  transform: rotateX(90deg) translateZ(var(--cube-half));
+}
+
+.face-front {
+  transform: translateZ(var(--cube-half));
+}
+
+.face-left {
+  transform: rotateY(-90deg) translateZ(var(--cube-half));
+}
+
+.face-right {
+  transform: rotateY(90deg) translateZ(var(--cube-half));
+  filter: brightness(0.76);
+}
+
+.face-back {
+  transform: rotateY(180deg) translateZ(var(--cube-half));
+  filter: brightness(0.74);
+}
+
+.face-bottom {
+  transform: rotateX(-90deg) translateZ(var(--cube-half));
+  filter: brightness(0.62);
+}
+
+/* Dynamic Top-Left Sketch Lighting per State Orientation:
+   Whichever face sits on TOP catches the brightest warm desk light (1.06),
+   Front-Left catches mid light (0.95), Front-Right catches shaded depth (0.85) */
+.walnut-cube-3d.state-open .face-top { filter: brightness(1.06); }
+.walnut-cube-3d.state-open .face-left { filter: brightness(0.95); }
+.walnut-cube-3d.state-open .face-front { filter: brightness(0.85); }
+
+.walnut-cube-3d.state-focus .face-front { filter: brightness(1.06); }
+.walnut-cube-3d.state-focus .face-top { filter: brightness(0.95); }
+.walnut-cube-3d.state-focus .face-left { filter: brightness(0.85); }
+
+.walnut-cube-3d.state-recharge .face-left { filter: brightness(1.06); }
+.walnut-cube-3d.state-recharge .face-front { filter: brightness(0.95); }
+.walnut-cube-3d.state-recharge .face-top { filter: brightness(0.85); }
+
+.cube-face-3d.carved-btn:hover {
+  filter: brightness(1.13) !important;
+}
+
+/* ① Square Cube Under-Glow & Floor Shadow */
 .block-under-glow {
   pointer-events: none;
+}
+
+.cube-floor-shadow {
+  fill: rgba(58, 42, 28, 0.16);
+  filter: url(#sketchSoftGlow);
 }
 
 .underglow-aura {
   fill: none;
   stroke: var(--under-glow);
-  stroke-width: 18;
+  stroke-width: 19;
   stroke-linecap: round;
   stroke-linejoin: round;
   filter: url(#sketchSoftGlow);
-  opacity: 0.9;
+  opacity: 0.92;
   transition: stroke 0.35s ease, opacity 0.35s ease;
   animation: underglowBreath 3.6s ease-in-out infinite;
 }
@@ -155,66 +286,16 @@ select {
 .underglow-core {
   fill: none;
   stroke: var(--accent-current);
-  stroke-width: 4.5;
+  stroke-width: 5;
   stroke-linecap: round;
   stroke-linejoin: round;
-  opacity: 0.72;
+  opacity: 0.76;
   transition: stroke 0.35s ease;
 }
 
 @keyframes underglowBreath {
   0%, 100% { opacity: 0.65; }
   50% { opacity: 1; }
-}
-
-.wood-block-drag {
-  transform-box: fill-box;
-  transform-origin: center;
-  transition: transform 0.22s ease;
-}
-
-.walnut-block.dragging .wood-block-drag {
-  transition: none;
-}
-
-.block-top-hotspot {
-  fill: rgba(255, 255, 255, 0.001);
-  stroke: transparent;
-  stroke-width: 3;
-  stroke-linejoin: round;
-  pointer-events: all;
-  cursor: grab;
-  transition: fill 0.2s ease, stroke 0.2s ease;
-}
-
-.block-top-hotspot:hover {
-  fill: rgba(255, 248, 230, 0.14);
-  stroke: rgba(120, 82, 48, 0.36);
-}
-
-.block-top-hotspot:active {
-  cursor: grabbing;
-}
-
-.carved-btn {
-  fill: rgba(255, 255, 255, 0.001);
-  stroke: transparent;
-  stroke-width: 3.5;
-  pointer-events: all;
-  cursor: pointer;
-  outline: none;
-  transition: fill 0.22s ease, stroke 0.22s ease, filter 0.22s ease;
-}
-
-.carved-btn:hover {
-  fill: rgba(255, 248, 225, 0.18);
-  stroke: rgba(255, 238, 198, 0.6);
-}
-
-.carved-btn.active {
-  stroke: var(--accent-current);
-  fill: rgba(255, 248, 230, 0.16);
-  filter: url(#sketchSoftGlow);
 }
 
 .sketch-arrow-hotspot {

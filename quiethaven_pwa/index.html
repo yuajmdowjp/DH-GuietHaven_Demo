@@ -15,17 +15,18 @@
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="icon" type="image/png" href="./favicon.png" />
   <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
-  <link rel="stylesheet" href="./styles.css?v=7" />
+  <link rel="stylesheet" href="./styles.css?v=8" />
 </head>
 <body>
   <div id="appShell" class="app-shell console-mode">
     <!-- ====================================================================
          COMPUTER CONSOLE VIEW: Direct Interactive Figure 4 Sketch Prototype
+         with Real 3D Flippable Hand-Drawn Square Walnut Cube
          ==================================================================== -->
     <main id="deskConsole" class="desk-console" aria-label="物理伴行三件組工業設計手繪原型控制台">
       <div class="sketch-prototype-stage">
         <img
-          src="./prototype-sketch.jpg?v=7"
+          src="./prototype-sketch-noblock.jpg?v=8"
           alt="物理伴行三件組工業設計手繪稿"
           class="prototype-sketch-img"
           width="1240"
@@ -36,6 +37,60 @@
         <!-- Silent Wi-Fi sync status dot -->
         <span id="consoleSyncDot" class="console-sync-dot" title="Wi-Fi 實機連動中"></span>
 
+        <!-- ① True 3D Interactive Hand-Drawn Square Walnut Cube -->
+        <div
+          id="cubeDragArena"
+          class="cube-3d-stage"
+          aria-label="① 實木三態翻轉正方體：可拖曳旋轉或點擊任意面翻轉"
+        >
+          <div id="cubeCameraRig" class="cube-camera-rig">
+            <div id="walnutBlock" class="walnut-cube-3d state-open">
+              <button
+                type="button"
+                id="blockTopFace"
+                class="cube-face-3d face-top carved-btn active"
+                data-state="STATE_OPEN"
+                title="☀ 太陽面：開放交流（點擊或拖曳翻轉方塊）"
+                aria-label="太陽面：開放交流"
+              >
+                <img src="./cube-face-open.jpg?v=8" alt="" draggable="false" />
+              </button>
+
+              <button
+                type="button"
+                class="cube-face-3d face-front carved-btn"
+                data-state="STATE_FOCUS"
+                title="◎ 雙環面：深度專注（點擊翻轉至此面朝上）"
+                aria-label="雙環面：深度專注"
+              >
+                <img src="./cube-face-focus.jpg?v=8" alt="" draggable="false" />
+              </button>
+
+              <button
+                type="button"
+                class="cube-face-3d face-left carved-btn"
+                data-state="STATE_RECHARGE"
+                title="🌙 弦月面：感官充能（點擊翻轉至此面朝上）"
+                aria-label="弦月面：感官充能"
+              >
+                <img src="./cube-face-recharge.jpg?v=8" alt="" class="crescent-orient" draggable="false" />
+              </button>
+
+              <div class="cube-face-3d face-right" aria-hidden="true">
+                <img src="./cube-face-plain.jpg?v=8" alt="" draggable="false" />
+              </div>
+
+              <div class="cube-face-3d face-back" aria-hidden="true">
+                <img src="./cube-face-plain.jpg?v=8" alt="" draggable="false" />
+              </div>
+
+              <div class="cube-face-3d face-bottom" aria-hidden="true">
+                <img src="./cube-face-plain.jpg?v=8" alt="" draggable="false" />
+              </div>
+            </div>
+          </div>
+        </div>
+
         <!-- Precision SVG Interactive Overlay Mapped Directly Onto Figure 4 Artwork -->
         <svg
           id="sketchOverlaySvg"
@@ -44,8 +99,8 @@
           aria-label="三件組手繪原型互動層"
         >
           <defs>
-            <filter id="sketchSoftGlow" x="-30%" y="-30%" width="160%" height="160%">
-              <feGaussianBlur stdDeviation="8" result="blur" />
+            <filter id="sketchSoftGlow" x="-35%" y="-35%" width="170%" height="170%">
+              <feGaussianBlur stdDeviation="9" result="blur" />
               <feMerge>
                 <feMergeNode in="blur" />
                 <feMergeNode in="SourceGraphic" />
@@ -53,95 +108,31 @@
             </filter>
           </defs>
 
-          <!-- ① Walnut 3-State Flipping Wood Block -->
-          <g id="walnutBlock" class="walnut-block state-open">
-            <!-- L-Shaped Bottom Ambient Under-Glow right along the drawn light lines -->
-            <g id="blockUnderGlow" class="block-under-glow">
-              <polyline points="144,401 255,470 518,347" class="underglow-aura" />
-              <polyline points="144,401 255,470 518,347" class="underglow-core" />
-            </g>
-
-            <!-- Top Plank Drag & Click Flip Surface -->
-            <g id="cubeDragArena" class="wood-block-drag">
-              <polygon
-                id="blockTopFace"
-                class="block-top-hotspot"
-                points="156,226 412,137 513,184 253,285"
-              >
-                <title>① 實木方塊：點擊頂面或左右拖曳翻轉切換三態</title>
-              </polygon>
-            </g>
-
-            <!-- Drawn <-> Flip Arrow beside Wood Block -->
-            <rect
-              id="btnBlockFlipArrow"
-              class="sketch-arrow-hotspot"
-              x="528"
-              y="194"
-              width="94"
-              height="57"
-              rx="14"
-              role="button"
-              tabindex="0"
-              aria-label="翻轉實木方塊至下一狀態"
-            >
-              <title>① 翻轉實木方塊（太陽 → 雙環 → 弦月）</title>
-            </rect>
-
-            <!-- Carved State Symbols on Wood Block -->
-            <ellipse
-              class="carved-btn active"
-              data-state="STATE_OPEN"
-              cx="195"
-              cy="344"
-              rx="38"
-              ry="45"
-              role="button"
-              tabindex="0"
-              aria-label="太陽面：開放交流"
-            >
-              <title>☀ 太陽面：開放交流</title>
-            </ellipse>
-            <ellipse
-              class="carved-btn active"
-              data-state="STATE_OPEN"
-              cx="305"
-              cy="354"
-              rx="31"
-              ry="37"
-              role="button"
-              tabindex="0"
-              aria-label="太陽面：開放交流"
-            >
-              <title>☀ 太陽面：開放交流</title>
-            </ellipse>
-            <ellipse
-              class="carved-btn"
-              data-state="STATE_FOCUS"
-              cx="389"
-              cy="317"
-              rx="33"
-              ry="39"
-              role="button"
-              tabindex="0"
-              aria-label="雙環面：深度專注"
-            >
-              <title>◎ 雙環面：深度專注</title>
-            </ellipse>
-            <ellipse
-              class="carved-btn"
-              data-state="STATE_RECHARGE"
-              cx="475"
-              cy="281"
-              rx="32"
-              ry="39"
-              role="button"
-              tabindex="0"
-              aria-label="弦月面：感官充能"
-            >
-              <title>🌙 弦月面：感官充能（強制硬體關閉鏡頭）</title>
-            </ellipse>
+          <!-- ① Square Cube Floor Contact Shadow & V-Shaped Ambient Under-Glow -->
+          <g id="blockUnderGlow" class="block-under-glow">
+            <polygon
+              points="180,389 279,462 413,403 308,341"
+              class="cube-floor-shadow"
+            />
+            <polyline points="178,393 279,467 415,407" class="underglow-aura" />
+            <polyline points="178,393 279,467 415,407" class="underglow-core" />
           </g>
+
+          <!-- Drawn <-> Flip Arrow beside Wood Cube -->
+          <rect
+            id="btnBlockFlipArrow"
+            class="sketch-arrow-hotspot"
+            x="528"
+            y="194"
+            width="94"
+            height="57"
+            rx="14"
+            role="button"
+            tabindex="0"
+            aria-label="翻轉實木方塊至下一狀態"
+          >
+            <title>① 翻轉實木方塊（太陽 → 雙環 → 弦月）</title>
+          </rect>
 
           <!-- ② Silicone Stress Pebble + Blank Wordless Buffer Card -->
           <g
@@ -512,6 +503,6 @@
     </section>
   </div>
 
-  <script type="module" src="./app.js?v=7"></script>
+  <script type="module" src="./app.js?v=8"></script>
 </body>
 </html>
