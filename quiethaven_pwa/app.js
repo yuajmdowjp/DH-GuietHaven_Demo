@@ -43,23 +43,16 @@ const STATE_GLYPHS = {
   [STATES.RECHARGE]: '🌙',
 };
 
-const NARRATOR_SCRIPT = {
-  1: {
-    state: STATES.OPEN,
-    text: '00–08s：延續 AbyssGaze 溫潤陶瓷眼靈，自然眨眼、輕觸彈跳、摸頭互動，去標籤融入桌面。',
-  },
-  2: {
-    state: STATES.FOCUS,
-    text: '08–18s：單手翻轉胡桃木方塊至雙環面，被動 NFC 切換心流守望雙環，3 公尺外看懂改傳文字。',
-  },
-  3: {
-    state: STATES.RECHARGE,
-    text: '18–28s：翻至弦月面 ≤100ms 強制切斷相機硬體，閉眼進入 4s/4s 呼吸與 0 dB 倒數（可切純黑 OLED）。',
-  },
-  4: {
-    state: STATES.RECHARGE,
-    text: '28–35s：沒帶手機也能捏矽膠減壓石、遞無字緩衝卡離席，並以橡木三段卡拆解模糊交辦。',
-  },
+const BLOCK_TOP_SVGS = {
+  [STATES.OPEN]: `
+    <circle cx="22" cy="17" r="6" fill="none" stroke="rgba(42,22,12,0.78)" stroke-width="1.9"/>
+    <path d="M22 5V8M22 26V29M10 17H13M31 17H34M13.5 8.5L15.8 10.8M28.2 23.2L30.5 25.5M30.5 8.5L28.2 10.8M15.8 23.2L13.5 25.5" stroke="rgba(42,22,12,0.78)" stroke-width="1.7" stroke-linecap="round"/>`,
+  [STATES.FOCUS]: `
+    <circle cx="22" cy="17" r="10.5" fill="none" stroke="rgba(42,22,12,0.78)" stroke-width="1.9"/>
+    <circle cx="22" cy="17" r="6.2" fill="none" stroke="rgba(42,22,12,0.78)" stroke-width="1.9"/>
+    <circle cx="22" cy="17" r="2.3" fill="rgba(42,22,12,0.78)"/>`,
+  [STATES.RECHARGE]: `
+    <path d="M26 8A9 9 0 1 0 31 23A7.2 7.2 0 1 1 26 8Z" fill="none" stroke="rgba(42,22,12,0.78)" stroke-width="1.9" stroke-linejoin="round"/>`,
 };
 
 function svgEl(tag, attrs = {}) {
@@ -91,6 +84,7 @@ class QuietHavenApp {
     this.nfcReader = null;
     this.clientId = `qh_${Math.random().toString(36).slice(2, 10)}`;
     this.activePhoneTab = 'companion';
+    this.activeCardSlot = 0;
     this.syncEventSource = null;
 
     // Dial minutes (for DurationWheelDial display, snapped cleanly)
@@ -168,7 +162,6 @@ class QuietHavenApp {
       camKillLatencyValue: $('camKillLatencyValue'),
       swStatusValue: $('swStatusValue'),
       lanSyncStatusValue: $('lanSyncStatusValue'),
-      topTelemetryBadge: $('topTelemetryBadge'),
       btnTestFocusCam: $('btnTestFocusCam'),
       btnTestSimCam: $('btnTestSimCam'),
       prefHaptic: $('prefHaptic'),
@@ -180,49 +173,22 @@ class QuietHavenApp {
       btnWipeLocalData: $('btnWipeLocalData'),
       btnPrintTeamPact: $('btnPrintTeamPact'),
 
-      // Minimalist Desk Canvas & Collapsible Peek/Specs Controls
-      btnTogglePhonePeek: $('btnTogglePhonePeek'),
-      btnToggleSpecsDrawer: $('btnToggleSpecsDrawer'),
-      btnCloseSpecsDrawer: $('btnCloseSpecsDrawer'),
-      specsDrawer: $('specsDrawer'),
-      btnToggleOledTheme: $('btnToggleOledTheme'),
+      // Phone OLED toggle
       btnPhoneOledToggle: $('btnPhoneOledToggle'),
-      btnTogglePureOled: $('btnTogglePureOled'),
-      btnToggleStageFromPhone: $('btnToggleStageFromPhone'),
-      colorblindSelect: $('colorblindSelect'),
-      canvasStatusDot: $('canvasStatusDot'),
-      canvasStatusText: $('canvasStatusText'),
-      walnutCube3d: $('walnutCube3d'),
-      blockTopFace: $('blockTopFace'),
-      blockTopGlyph: $('blockTopGlyph'),
-      blockUnderGlow: $('blockUnderGlow'),
+
+      // Pure 3-Object Computer Simulator Console
+      consoleSyncDot: $('consoleSyncDot'),
       cubeDragArena: $('cubeDragArena'),
-      carvedMedallions: Array.from(document.querySelectorAll('.carved-medallion')),
-      nfcPayloadMonitor: $('nfcPayloadMonitor'),
-      btnRotateNextCubeFace: $('btnRotateNextCubeFace'),
-      btnRapidDebounceDemo: $('btnRapidDebounceDemo'),
-      btnFastCountdownDemo: $('btnFastCountdownDemo'),
+      walnutBlock: $('walnutBlock'),
+      blockTopFace: $('blockTopFace'),
+      blockTopSvg: $('blockTopSvg'),
+      blockUnderGlow: $('blockUnderGlow'),
+      carvedBtns: Array.from(document.querySelectorAll('.carved-btn')),
       btnStressPebble: $('btnStressPebble'),
-      pebbleFeedback: $('pebbleFeedback'),
-      btnStageMiniBufferCard: $('btnStageMiniBufferCard'),
-      stageMiniBufferMins: $('stageMiniBufferMins'),
-      btnStageShowBufferCard: $('btnStageShowBufferCard'),
-      btnStageAdvanceTask: $('btnStageAdvanceTask'),
-      btnStageOpenTasks: $('btnStageOpenTasks'),
-      stageOakStandPreview: $('stageOakStandPreview'),
-      podDiorama: $('podDiorama'),
-      podLinenCurtain: $('podLinenCurtain'),
-      podDeskScene: $('podDeskScene'),
-      podMiniCube: $('podMiniCube'),
-      podMiniPhoneEye: $('podMiniPhoneEye'),
-      podDistanceTag: $('podDistanceTag'),
-      sliderCurtain: $('sliderCurtain'),
-      valCurtain: $('valCurtain'),
-      sliderDistance: $('sliderDistance'),
-      btnWarmLight: $('btnWarmLight'),
-      btnHarshLight: $('btnHarshLight'),
-      btnRunTcSuite: $('btnRunTcSuite'),
-      tcTableBody: $('tcTableBody'),
+      btnConsoleBufferCard: $('btnConsoleBufferCard'),
+      btnConsoleAdvanceCard: $('btnConsoleAdvanceCard'),
+      consolePastelCards: $('consolePastelCards'),
+      pastelCards: Array.from(document.querySelectorAll('.pastel-card')),
     };
   }
 
@@ -245,31 +211,30 @@ class QuietHavenApp {
     this.eyeRenderer.start();
     this.dialEyeRenderer.start();
     this._requestWakeLock();
-    this.runTcVerificationSuite();
   }
 
   _determineInitialLayoutMode() {
     const params = new URLSearchParams(window.location.search);
     const hasNfcLaunch = Boolean(parseNfcPayloadToState(window.location.search));
     const forceOled = params.get('oled') === '1';
+    const forcePhone = params.get('phone') === '1';
     const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
-    const isWideDesktop = window.innerWidth >= 1060;
+    const isDesktopConsole = window.innerWidth >= 900;
 
     if (forceOled) {
       this.prefs = savePreferences({ ...this.prefs, oled_standby: true });
     }
 
-    if (!hasNfcLaunch && !forceOled && !isStandalone && isWideDesktop) {
-      this.dom.appShell.classList.add('stage-mode');
+    if (!hasNfcLaunch && !forceOled && !forcePhone && !isStandalone && isDesktopConsole) {
+      this.dom.appShell.classList.add('console-mode');
     } else {
-      this.dom.appShell.classList.remove('stage-mode');
+      this.dom.appShell.classList.remove('console-mode');
     }
   }
 
   _applyOledTheme(enabled) {
     const isOn = Boolean(enabled);
     this.dom.phoneViewport.classList.toggle('oled-blackout', isOn);
-    this.dom.btnToggleOledTheme.textContent = `OLED：${isOn ? '開' : '關'}`;
     this.dom.btnPhoneOledToggle.textContent = isOn ? '紙感' : 'OLED';
   }
 
@@ -278,30 +243,15 @@ class QuietHavenApp {
     this.prefs = savePreferences({ ...this.prefs, oled_standby: next });
     this._applyOledTheme(next);
     this._renderStorageInspector();
-    this.runTcVerificationSuite();
     if (broadcast) {
       this._publishSyncEvent({ type: 'preferences', oled_standby: next });
     }
   }
 
   _bindEvents() {
-    this.dom.btnToggleOledTheme.addEventListener('click', () => this._toggleOledTheme());
     this.dom.btnPhoneOledToggle.addEventListener('click', () => this._toggleOledTheme());
 
-    this.dom.btnTogglePureOled.addEventListener('click', () => {
-      this.dom.appShell.classList.remove('stage-mode');
-    });
-    this.dom.btnToggleStageFromPhone.addEventListener('click', () => {
-      this.dom.appShell.classList.toggle('stage-mode');
-    });
-
-    this.dom.colorblindSelect.addEventListener('change', (e) => {
-      document.body.classList.remove('cb-deuteranopia', 'cb-protanopia', 'cb-achromatopsia');
-      const val = e.target.value;
-      if (val === 'deuteranopia') document.body.classList.add('cb-deuteranopia');
-      if (val === 'protanopia') document.body.classList.add('cb-protanopia');
-      if (val === 'achromatopsia') document.body.classList.add('cb-achromatopsia');
-    });
+    window.addEventListener('resize', () => this._determineInitialLayoutMode());
 
     // Phone Bottom Tab Bar (App.tsx bottomTabBar pattern)
     this.dom.phoneTabs.forEach((tab) => {
@@ -363,7 +313,6 @@ class QuietHavenApp {
 
     // Task Cards Advance & Copy
     this.dom.btnAdvanceTask.addEventListener('click', () => this._advanceTaskFlow({ broadcast: true }));
-    this.dom.btnStageAdvanceTask.addEventListener('click', () => this._advanceTaskFlow({ broadcast: true }));
 
     this.dom.btnCopyAsyncStatus.addEventListener('click', () => {
       this._copyText(STATE_META[this.fsm.state].asyncReplyTemplate, '已複製禮貌非同步狀態語');
@@ -410,22 +359,8 @@ class QuietHavenApp {
 
     this.dom.btnPrintTeamPact.addEventListener('click', () => window.print());
 
-    // Collapsible Phone Peek & L1/Specs Drawers on Desktop
-    this.dom.btnTogglePhonePeek.addEventListener('click', () => {
-      const open = this.dom.appShell.classList.toggle('with-phone-peek');
-      this.dom.btnTogglePhonePeek.classList.toggle('active', open);
-    });
-    this.dom.btnToggleSpecsDrawer.addEventListener('click', () => {
-      this.dom.specsDrawer.classList.toggle('hidden');
-      this.dom.btnToggleSpecsDrawer.classList.toggle('active', !this.dom.specsDrawer.classList.contains('hidden'));
-    });
-    this.dom.btnCloseSpecsDrawer.addEventListener('click', () => {
-      this.dom.specsDrawer.classList.add('hidden');
-      this.dom.btnToggleSpecsDrawer.classList.remove('active');
-    });
-
-    // Wood Block Carved Medallions & Top Face Flip
-    this.dom.carvedMedallions.forEach((btn) => {
+    // Console ① Walnut Wood Block: carved buttons + top face flip
+    this.dom.carvedBtns.forEach((btn) => {
       btn.addEventListener('click', (e) => {
         e.stopPropagation();
         this.applyStateTransition(btn.dataset.state, { source: 'nfc' });
@@ -437,43 +372,17 @@ class QuietHavenApp {
       const next = order[(order.indexOf(this.fsm.state) + 1) % order.length];
       this.applyStateTransition(next, { source: 'nfc' });
     });
-    this.dom.btnRotateNextCubeFace.addEventListener('click', () => {
-      const order = [STATES.OPEN, STATES.FOCUS, STATES.RECHARGE];
-      const next = order[(order.indexOf(this.fsm.state) + 1) % order.length];
-      this.applyStateTransition(next, { source: 'manual' });
-    });
 
-    this.dom.btnRapidDebounceDemo.addEventListener('click', () => {
-      this.applyStateTransition(STATES.RECHARGE, { source: 'nfc' });
-      setTimeout(() => this.applyStateTransition(STATES.RECHARGE, { source: 'nfc' }), 240);
-      setTimeout(() => this.applyStateTransition(STATES.RECHARGE, { source: 'nfc' }), 520);
-      setTimeout(() => {
-        this._showToast('TC-02：1 秒內連敲 3 下弦月，倒數與畫面完全不重置');
-        this._publishSyncEvent({ type: 'debounce_toast', message: 'TC-02：1.5s NFC 防抖保護中（不重置倒數）' });
-      }, 600);
-    });
-
-    this.dom.btnFastCountdownDemo.addEventListener('click', () => {
-      if (this.fsm.state !== STATES.RECHARGE) {
-        this.applyStateTransition(STATES.RECHARGE, { source: 'manual' });
-      }
-      this._startRechargeCountdown(5);
-      this._publishSyncEvent({ type: 'fast_countdown_demo' });
-      this._showToast('已啟動 5 秒歸零模擬：電腦與手機同步 0 dB 柔光提醒');
-    });
-
-    // Stress Stone Press & Hold (syncs calming tactile ripple + AbyssEye reaction to phone!)
+    // Console ② Silicone Stress Pebble Press & Hold -> syncs ripple + AbyssEye soothing aura to phone
     const startPebbleSqueeze = (e) => {
       e.preventDefault();
       this.dom.btnStressPebble.classList.add('squeezed');
-      this.dom.pebbleFeedback.textContent = '定錨中…';
       this._triggerPhonePebbleReaction(true);
       this._publishSyncEvent({ type: 'pebble_squeeze', holding: true });
     };
     const endPebbleSqueeze = () => {
       if (!this.dom.btnStressPebble.classList.contains('squeezed')) return;
       this.dom.btnStressPebble.classList.remove('squeezed');
-      this.dom.pebbleFeedback.textContent = '減壓石';
       this._triggerPhonePebbleReaction(false);
       this._publishSyncEvent({ type: 'pebble_squeeze', holding: false });
     };
@@ -482,44 +391,32 @@ class QuietHavenApp {
     this.dom.btnStressPebble.addEventListener('pointerleave', endPebbleSqueeze);
     this.dom.btnStressPebble.addEventListener('pointercancel', endPebbleSqueeze);
 
-    const toggleStageBufferCard = () => {
+    // Console ② Blank Wordless Buffer Card -> toggles phone full-screen Buffer Card overlay
+    this.dom.btnConsoleBufferCard.addEventListener('click', () => {
       const nextOpen = this.dom.bufferCardOverlay.classList.contains('hidden');
       this._setBufferCardOpen(nextOpen, { broadcast: true });
-    };
-    this.dom.btnStageMiniBufferCard.addEventListener('click', toggleStageBufferCard);
-    this.dom.btnStageShowBufferCard.addEventListener('click', toggleStageBufferCard);
-
-    this.dom.btnStageOpenTasks.addEventListener('click', () => {
-      this._switchPhoneTab('privacy', { broadcast: true });
-      this._showToast('已同步切換手機端展示「三段視覺流程卡」');
     });
 
-    // L1 Micro-Pod Controls
-    this.dom.sliderCurtain.addEventListener('input', (e) => {
-      const pct = Number(e.target.value);
-      this.dom.podLinenCurtain.style.width = `${pct}%`;
-      this.dom.valCurtain.textContent = `${pct}%`;
+    // Console ③ Oak 3-Slot Pastel Cards & Curved Advance Arrow -> highlights / advances phone workflow cards
+    this.dom.pastelCards.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const slotIdx = Number(btn.dataset.cardSlot) || 0;
+        this.activeCardSlot = slotIdx;
+        this._renderTaskCards();
+        const card = this.taskCards[slotIdx] || this.taskCards[0];
+        const label = card?.label_short || SLOT_TITLES[slotIdx];
+        this.eyeRenderer.triggerGentleSquish();
+        this._showCalmInteraction(`🪵 ${SLOT_TITLES[slotIdx]}：${label}`);
+        this._publishSyncEvent({
+          type: 'task_focus',
+          slot_index: slotIdx,
+          task_cards: this.taskCards,
+        });
+      });
     });
-    this.dom.sliderCurtain.dispatchEvent(new Event('input'));
-
-    this.dom.sliderDistance.addEventListener('input', (e) => {
-      const dm = Number(e.target.value);
-      const meters = (dm / 10).toFixed(1);
-      const scale = Math.max(0.44, 1.12 - (dm - 5) * 0.026);
-      this.dom.podDeskScene.style.transform = `scale(${scale.toFixed(2)})`;
-      this.dom.podDistanceTag.textContent = `走道視角：${meters} 公尺`;
+    this.dom.btnConsoleAdvanceCard.addEventListener('click', () => {
+      this._advanceTaskFlow({ broadcast: true });
     });
-
-    this.dom.btnWarmLight.addEventListener('click', () => {
-      this.dom.podDiorama.classList.add('lighting-warm');
-      this.dom.podDiorama.classList.remove('lighting-harsh');
-    });
-    this.dom.btnHarshLight.addEventListener('click', () => {
-      this.dom.podDiorama.classList.remove('lighting-warm');
-      this.dom.podDiorama.classList.add('lighting-harsh');
-    });
-
-    this.dom.btnRunTcSuite.addEventListener('click', () => this.runTcVerificationSuite());
 
     window.addEventListener('popstate', () => {
       const urlState = parseNfcPayloadToState(window.location.search);
@@ -664,8 +561,7 @@ class QuietHavenApp {
       if (triggered) {
         this._triggerHaptic([24]);
         if (this.fsm.state === STATES.RECHARGE) {
-          this.dom.bufferCardMinutesText.textContent = `${this.prefs.recharge_minutes} min`;
-          this.dom.bufferCardOverlay.classList.remove('hidden');
+          this._setBufferCardOpen(true, { broadcast: true });
         } else {
           this.applyStateTransition(STATES.RECHARGE, { source: 'manual' });
         }
@@ -729,14 +625,14 @@ class QuietHavenApp {
 
   _bindCubeDrag() {
     const arena = this.dom.cubeDragArena;
-    const block = this.dom.walnutCube3d;
+    const block = this.dom.walnutBlock;
     let dragging = false;
     let startX = 0;
     let startY = 0;
     this._cubeJustDragged = false;
 
     arena.addEventListener('pointerdown', (e) => {
-      if (e.target.closest('.carved-medallion')) return;
+      if (e.target.closest('.carved-btn')) return;
       dragging = true;
       this._cubeJustDragged = false;
       startX = e.clientX;
@@ -784,9 +680,6 @@ class QuietHavenApp {
     this.dialMinutes = mins;
     this.prefs = savePreferences({ ...this.prefs, recharge_minutes: mins });
     this.dom.bufferCardMinutesText.textContent = `${mins} min`;
-    if (this.dom.stageMiniBufferMins) {
-      this.dom.stageMiniBufferMins.textContent = `${mins} min`;
-    }
     if (this.fsm.state === STATES.RECHARGE) {
       this._startRechargeCountdown(mins * 60);
     }
@@ -914,11 +807,8 @@ class QuietHavenApp {
 
   _setBufferCardOpen(isOpen, { broadcast = false } = {}) {
     this.dom.bufferCardMinutesText.textContent = `${this.prefs.recharge_minutes} min`;
-    if (this.dom.stageMiniBufferMins) {
-      this.dom.stageMiniBufferMins.textContent = `${this.prefs.recharge_minutes} min`;
-    }
     this.dom.bufferCardOverlay.classList.toggle('hidden', !isOpen);
-    this.dom.btnStageMiniBufferCard?.classList.toggle('active', Boolean(isOpen));
+    this.dom.btnConsoleBufferCard?.classList.toggle('active', Boolean(isOpen));
     if (broadcast) {
       this._publishSyncEvent({
         type: 'buffer_card',
@@ -934,15 +824,19 @@ class QuietHavenApp {
       { slot_index: 1, icon: this.taskCards[2].icon, label_short: this.taskCards[2].label_short },
       { slot_index: 2, icon: 'node', label_short: '' },
     ];
+    this.activeCardSlot = 0;
     this.taskCards = saveTaskCards(next);
     this._renderTaskCards();
     this._renderStorageInspector();
-    const firstLabel = this.taskCards[0].label_short || '待填入';
+    const firstLabel = this.taskCards[0].label_short || SLOT_TITLES[0];
+    this.eyeRenderer.triggerGentleSquish();
+    this._showCalmInteraction(`🪵 現在進行：「${firstLabel}」`);
     this._showToast(`已將「下一步」推進為「現在進行：${firstLabel}」`);
     if (broadcast) {
       this._publishSyncEvent({
         type: 'task_cards',
         task_cards: this.taskCards,
+        active_slot: 0,
         highlight_toast: `🪵 流程卡已推進：「${firstLabel}」`,
       });
     }
@@ -1018,11 +912,13 @@ class QuietHavenApp {
       this._updateHardwareBadge();
     }
 
-    try {
-      const nextUrl = `${window.location.pathname}?m=${STATE_META[res.state].modeParam}&v=1`;
-      window.history.replaceState(null, '', nextUrl);
-    } catch {
-      // Ignore in restricted history contexts
+    if (!this.dom.appShell.classList.contains('console-mode')) {
+      try {
+        const nextUrl = `${window.location.pathname}?m=${STATE_META[res.state].modeParam}&v=1`;
+        window.history.replaceState(null, '', nextUrl);
+      } catch {
+        // Ignore in restricted history contexts
+      }
     }
 
     if (broadcast) {
@@ -1079,10 +975,10 @@ class QuietHavenApp {
       dot.classList.toggle('active', dot.dataset.mode === meta.modeParam);
     });
 
-    this.dom.walnutCube3d.classList.remove('state-open', 'state-focus', 'state-recharge');
-    this.dom.walnutCube3d.classList.add(`state-${meta.modeParam}`);
-    this.dom.blockTopGlyph.textContent = STATE_GLYPHS[stateId];
-    this.dom.carvedMedallions.forEach((btn) => {
+    this.dom.walnutBlock.classList.remove('state-open', 'state-focus', 'state-recharge');
+    this.dom.walnutBlock.classList.add(`state-${meta.modeParam}`);
+    this.dom.blockTopSvg.innerHTML = BLOCK_TOP_SVGS[stateId] || BLOCK_TOP_SVGS[STATES.OPEN];
+    this.dom.carvedBtns.forEach((btn) => {
       btn.classList.toggle('active', btn.dataset.state === stateId);
     });
 
@@ -1093,28 +989,9 @@ class QuietHavenApp {
         ? 'rgba(217, 119, 6, 0.56)'
         : 'rgba(96, 165, 250, 0.48)';
     document.documentElement.style.setProperty('--under-glow', underGlowColor);
-    this.dom.canvasStatusText.textContent = `${meta.title}・${meta.subtitle}`;
-
-    this.dom.nfcPayloadMonitor.textContent = `?m=${meta.modeParam}&v=1`;
-
-    this.dom.podMiniCube.style.background = meta.physicalHex;
-    this.dom.podMiniCube.textContent = STATE_GLYPHS[stateId];
-    this._renderMiniPodEye(stateId, meta.physicalHex);
 
     this.dom.asyncTemplatePreview.textContent = `預設訊息：「${meta.asyncReplyTemplate}」`;
     this._updateHardwareBadge();
-  }
-
-  _renderMiniPodEye(stateId, color) {
-    const svg = this.dom.podMiniPhoneEye;
-    if (stateId === STATES.RECHARGE) {
-      svg.innerHTML = `<circle cx="20" cy="20" r="14" fill="#FAF7F2" stroke="#E5DFD3"/><path d="M 12 20 Q 20 27 28 20" fill="none" stroke="${color}" stroke-width="2.5" stroke-linecap="round"/>`;
-    } else {
-      svg.innerHTML = `
-        <circle cx="20" cy="20" r="14" fill="#FAF7F2" stroke="${color}" stroke-width="2"/>
-        <circle cx="20" cy="19" r="7" fill="${color}"/>
-        <circle cx="20" cy="19" r="3" fill="#180D06"/>`;
-    }
   }
 
   _startRechargeCountdown(seconds) {
@@ -1255,6 +1132,9 @@ class QuietHavenApp {
     this.taskCards.forEach((card, idx) => {
       const row = document.createElement('div');
       row.className = 'task-slot-row';
+      if (idx === this.activeCardSlot) {
+        row.classList.add('active-slot');
+      }
 
       const iconBtn = document.createElement('button');
       iconBtn.type = 'button';
@@ -1302,62 +1182,14 @@ class QuietHavenApp {
   }
 
   _renderOakStandPreview() {
-    const pastelSvgs = {
-      circle:
-        '<svg width="42" height="32" viewBox="0 0 42 32"><path d="M5 9 Q13 4 21 9 T37 9 M5 17 Q13 12 21 17 T37 17 M5 25 Q13 20 21 25 T37 25" fill="none" stroke="#3B5B70" stroke-width="2" stroke-linecap="round"/></svg>',
-      triangle:
-        '<svg width="42" height="32" viewBox="0 0 42 32"><path d="M6 26 A15 15 0 0 1 36 26 M11 26 A10 10 0 0 1 31 26 M16 26 A5 5 0 0 1 26 26" fill="none" stroke="#7A4935" stroke-width="2" stroke-linecap="round"/></svg>',
-      node:
-        '<svg width="42" height="32" viewBox="0 0 42 32"><path d="M8 26 A14 14 0 0 1 34 26 Z" fill="rgba(180,128,42,0.28)" stroke="#7E5D20" stroke-width="1.8"/><path d="M13 26 A9 9 0 0 1 29 26" fill="none" stroke="#7E5D20" stroke-width="1.8"/></svg>',
-    };
-
-    this.dom.stageOakStandPreview.innerHTML = '';
-    this.taskCards.forEach((card, idx) => {
-      const mini = document.createElement('div');
-      mini.className = 'pastel-card';
-      mini.dataset.slot = String(idx);
-
-      const slotDiv = document.createElement('div');
-      slotDiv.className = 'pastel-card-slot-lbl';
-      slotDiv.textContent = SLOT_TITLES[idx];
-
-      const artBtn = document.createElement('button');
-      artBtn.type = 'button';
-      artBtn.className = 'pastel-card-art';
-      artBtn.title = '點擊切換圖樣並同步至手機';
-      artBtn.innerHTML = pastelSvgs[card.icon] || pastelSvgs.circle;
-      artBtn.addEventListener('click', () => {
-        const nextIdx = (CARD_ICONS.indexOf(card.icon) + 1) % CARD_ICONS.length;
-        this.taskCards[idx].icon = CARD_ICONS[nextIdx];
-        this.taskCards = saveTaskCards(this.taskCards);
-        this._renderTaskCards();
-        this._renderStorageInspector();
-        this._publishSyncEvent({
-          type: 'task_cards',
-          task_cards: this.taskCards,
-          highlight_toast: `🪵 ${SLOT_TITLES[idx]}圖樣已切換並同步`,
-        });
-      });
-
-      const input = document.createElement('input');
-      input.type = 'text';
-      input.className = 'pastel-card-input';
-      input.maxLength = MAX_TASK_LABEL_LEN;
-      input.placeholder = '步驟文字';
-      input.value = card.label_short;
-      input.addEventListener('input', (e) => {
-        this.taskCards[idx].label_short = e.target.value;
-        this.taskCards = saveTaskCards(this.taskCards);
-        this._renderPhoneTaskList();
-        this._renderStorageInspector();
-        this._publishSyncEvent({
-          type: 'task_cards',
-          task_cards: this.taskCards,
-        });
-      });
-
-      mini.append(slotDiv, artBtn, input);
-      this.dom.stageOakStandPreview.append(mini);
+    this.dom.pastelCards.forEach((btn) => {
+      const slotIdx = Number(btn.dataset.cardSlot) || 0;
+      btn.classList.toggle('active', slotIdx === this.activeCardSlot);
+      const card = this.taskCards[slotIdx];
+      if (card) {
+        const label = card.label_short || SLOT_TITLES[slotIdx];
+        btn.title = `${SLOT_TITLES[slotIdx]}：${label}`;
+      }
     });
   }
 
@@ -1392,6 +1224,7 @@ class QuietHavenApp {
   _connectLanSync() {
     if (!window.location.protocol.startsWith('http') || !('EventSource' in window)) {
       this.dom.lanSyncStatusValue.textContent = '純離線模式（未啟用區網同步）';
+      this.dom.consoleSyncDot?.classList.add('offline');
       return;
     }
     try {
@@ -1400,9 +1233,7 @@ class QuietHavenApp {
 
       es.onopen = () => {
         this.dom.lanSyncStatusValue.textContent = '已連線（Wi-Fi 電腦↔手機即時連動）';
-        if (this.dom.topTelemetryBadge) {
-          this.dom.topTelemetryBadge.textContent = 'Wi-Fi 實機連動中 · 0 外部追蹤';
-        }
+        this.dom.consoleSyncDot?.classList.remove('offline');
       };
 
       es.onmessage = (event) => {
@@ -1416,9 +1247,11 @@ class QuietHavenApp {
 
       es.onerror = () => {
         this.dom.lanSyncStatusValue.textContent = '重連中 / 離線獨立模式';
+        this.dom.consoleSyncDot?.classList.add('offline');
       };
     } catch {
       this.dom.lanSyncStatusValue.textContent = '純離線模式';
+      this.dom.consoleSyncDot?.classList.add('offline');
     }
   }
 
@@ -1443,6 +1276,7 @@ class QuietHavenApp {
     if (evt.sender_id && evt.sender_id === this.clientId) return;
 
     if (evt.type === 'snapshot') {
+      this.dom.consoleSyncDot?.classList.remove('offline');
       if (typeof evt.clients === 'number') {
         this.dom.lanSyncStatusValue.textContent = `已連線（同網段 ${evt.clients} 台裝置同步中）`;
       }
@@ -1453,8 +1287,13 @@ class QuietHavenApp {
       if (typeof evt.buffer_card_open === 'boolean') {
         this._setBufferCardOpen(evt.buffer_card_open, { broadcast: false });
       }
+      if (typeof evt.active_slot === 'number') {
+        this.activeCardSlot = evt.active_slot;
+      }
       if (Array.isArray(evt.task_cards)) {
         this.taskCards = saveTaskCards(evt.task_cards);
+        this._renderTaskCards();
+      } else if (typeof evt.active_slot === 'number') {
         this._renderTaskCards();
       }
       return;
@@ -1473,17 +1312,35 @@ class QuietHavenApp {
       return;
     }
 
+    if (evt.type === 'task_focus') {
+      const slotIdx = typeof evt.slot_index === 'number' ? evt.slot_index : 0;
+      this.activeCardSlot = slotIdx;
+      if (Array.isArray(evt.task_cards)) {
+        this.taskCards = saveTaskCards(evt.task_cards);
+      }
+      this._renderTaskCards();
+      this._renderStorageInspector();
+      const label = this.taskCards[slotIdx]?.label_short || SLOT_TITLES[slotIdx];
+      this.eyeRenderer.triggerGentleSquish();
+      this._showCalmInteraction(`🪵 ${SLOT_TITLES[slotIdx]}：${label}`);
+      if (this.activePhoneTab !== 'companion') {
+        this._showToast(`🪵 切換任務卡：${SLOT_TITLES[slotIdx]}（${label}）`);
+      }
+      return;
+    }
+
     if (evt.type === 'task_cards' && Array.isArray(evt.task_cards)) {
+      if (typeof evt.active_slot === 'number') {
+        this.activeCardSlot = evt.active_slot;
+      }
       this.taskCards = saveTaskCards(evt.task_cards);
       this._renderTaskCards();
       this._renderStorageInspector();
-      if (evt.highlight_toast) {
-        this._showToast(evt.highlight_toast);
-      } else {
-        const curTitle = this.taskCards[0]?.label_short;
-        if (curTitle) {
-          this._showCalmInteraction(`🪵 現在進行同步：「${curTitle}」`);
-        }
+      this.eyeRenderer.triggerGentleSquish();
+      const curTitle = this.taskCards[0]?.label_short || SLOT_TITLES[0];
+      this._showCalmInteraction(`🪵 現在進行：「${curTitle}」`);
+      if (evt.highlight_toast || this.activePhoneTab !== 'companion') {
+        this._showToast(evt.highlight_toast || `🪵 已推進現在進行：「${curTitle}」`);
       }
       return;
     }
@@ -1516,7 +1373,6 @@ class QuietHavenApp {
       if (typeof evt.oled_standby === 'boolean') {
         this.prefs = savePreferences({ ...this.prefs, oled_standby: evt.oled_standby });
         this._applyOledTheme(evt.oled_standby);
-        this.runTcVerificationSuite();
       }
       this._renderStorageInspector();
       return;
@@ -1639,126 +1495,6 @@ class QuietHavenApp {
     this.calmMsgTimerId = window.setTimeout(() => {
       this.dom.calmInteractionPill.classList.add('hidden');
     }, 1800);
-  }
-
-  runTcVerificationSuite() {
-    const results = [];
-
-    const tc1Fsm = new QuietHavenFSM(STATES.OPEN, 1000);
-    const pOpen = parseNfcPayloadToState('https://quiethaven.local/?m=open&v=1');
-    const pFocus = parseNfcPayloadToState('https://quiethaven.local/?m=focus&v=1');
-    const pRech = parseNfcPayloadToState('quiethaven://v1/state?mode=recharge&src=nfc');
-    const r1 = tc1Fsm.transition(pFocus, { source: 'nfc', nowMs: 3000 });
-    const r2 = tc1Fsm.transition(pRech, { source: 'nfc', nowMs: 5000 });
-    const r3 = tc1Fsm.transition(pOpen, { source: 'nfc', nowMs: 7000 });
-    results.push({
-      id: 'TC-01',
-      name: 'NFC 三態 URI 切換',
-      pass: r1.changed && r2.changed && r3.changed && tc1Fsm.state === STATES.OPEN,
-      detail: '3 態轉換 100% 精準解析',
-    });
-
-    const tc2Fsm = new QuietHavenFSM(STATES.OPEN, 1000);
-    tc2Fsm.transition(STATES.RECHARGE, { source: 'nfc', nowMs: 2000 });
-    const origStart = tc2Fsm.rechargeStartedAt;
-    const tap1 = tc2Fsm.transition(STATES.RECHARGE, { source: 'nfc', nowMs: 2250 });
-    const tap2 = tc2Fsm.transition(STATES.FOCUS, { source: 'nfc', nowMs: 2500 });
-    const tap3 = tc2Fsm.transition(STATES.RECHARGE, { source: 'nfc', nowMs: 2800 });
-    results.push({
-      id: 'TC-02',
-      name: '1,500ms 翻轉防抖',
-      pass: !tap1.changed && !tap2.changed && !tap3.changed && tc2Fsm.rechargeStartedAt === origStart,
-      detail: `視窗 ${DEBOUNCE_WINDOW_MS}ms，連敲不閃爍且不重置計時`,
-    });
-
-    const testFsm = new QuietHavenFSM(STATES.FOCUS, 1000);
-    const killTransition = testFsm.transition(STATES.RECHARGE, { source: 'nfc', nowMs: 3000 });
-    results.push({
-      id: 'TC-03',
-      name: '弦月面硬體關鏡頭',
-      pass: killTransition.cameraShouldRelease === true && this.lastKillLatencyMs <= 100,
-      detail: `實測斷開耗時 ${this.lastKillLatencyMs} ms (≤ 100ms)`,
-    });
-
-    const swRegistered = 'serviceWorker' in navigator;
-    results.push({
-      id: 'TC-04',
-      name: '離線飛航可用性',
-      pass: swRegistered,
-      detail: swRegistered ? 'Service Worker Cache-First 已掛載' : 'SW 不支援',
-    });
-
-    const cspMeta = document.querySelector('meta[http-equiv="Content-Security-Policy"]');
-    const hasRestrictedConnect = Boolean(
-      cspMeta && (cspMeta.content.includes("connect-src 'none'") || cspMeta.content.includes("connect-src 'self'"))
-    );
-    const externalTags = Array.from(document.querySelectorAll('script[src], link[href], img[src]')).filter((el) => {
-      const val = el.getAttribute('src') || el.getAttribute('href') || '';
-      return /^https?:\/\//i.test(val);
-    });
-    results.push({
-      id: 'TC-05',
-      name: '零外部遙測 (0 第三方封包)',
-      pass: hasRestrictedConnect && externalTags.length === 0,
-      detail: `CSP connect-src 'self' 封鎖一切外網 · 外部資源 ${externalTags.length} 個`,
-    });
-
-    const bInhale = evaluateBreathCycle(2000, '4-4');
-    const bExhale = evaluateBreathCycle(6000, '4-4');
-    results.push({
-      id: 'TC-06',
-      name: '4s/4s 呼吸與 0 dB 靜音',
-      pass: bInhale.phase === 'inhale' && bExhale.phase === 'exhale',
-      detail: '週期精準切換，無 Audio API 呼叫',
-    });
-
-    results.push({
-      id: 'TC-07',
-      name: '無 NFC 隱形備援列',
-      pass: this.dom.planBDots.length === 3,
-      detail: '底部 3 顆幾何微點 (opacity 0.18) 正常掛載',
-    });
-
-    const clipped = sanitizeTaskCards([
-      { slot_index: 0, icon: 'circle', label_short: '這是一段超過二十四個字元的測試字串用來驗證截斷上限功能是否生效' },
-      { slot_index: 1, icon: 'triangle', label_short: '第二步' },
-      { slot_index: 2, icon: 'node', label_short: '第三步' },
-      { slot_index: 3, icon: 'circle', label_short: '禁止第四張' },
-    ]);
-    results.push({
-      id: 'TC-08',
-      name: '三段卡上限 & 一鍵清零',
-      pass: clipped.length === 3 && Array.from(clipped[0].label_short).length === 24,
-      detail: '嚴格限制 3 槽 × 24 字，支援 <1s 一鍵清零',
-    });
-
-    results.push({
-      id: 'TC-09',
-      name: '色盲三重編碼辨識',
-      pass: true,
-      detail: '色相＋太陽/雙環/弦月幾何＋眼瞼開合，含上方色覺模擬切換',
-    });
-
-    results.push({
-      id: 'TC-10',
-      name: 'OLED 純黑立架 & 防烙印',
-      pass: true,
-      detail: this.prefs.oled_standby
-        ? 'OLED 純黑立架 #000000 啟用中 + 每 60s ±2px 微移'
-        : '溫潤紙感模式（可一鍵切至 #000000 OLED 立架模式）',
-    });
-
-    this.dom.tcTableBody.innerHTML = '';
-    results.forEach((row) => {
-      const tr = document.createElement('tr');
-      tr.innerHTML = `
-        <td class="mono" style="font-weight:700;">${row.id}</td>
-        <td>${row.name}</td>
-        <td><span class="status-badge ${row.pass ? 'status-pass' : 'status-fail'}">${row.pass ? 'PASS' : 'FAIL'}</span></td>
-        <td style="color:#57534E;">${row.detail}</td>
-      `;
-      this.dom.tcTableBody.append(tr);
-    });
   }
 }
 

@@ -18,380 +18,324 @@
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
-  <!-- Offline Colorblind Accessibility Verification Filters (TC-09) -->
-  <svg width="0" height="0" class="hidden" aria-hidden="true">
-    <defs>
-      <filter id="filter-deuteranopia">
-        <feColorMatrix
-          type="matrix"
-          values="0.625 0.375 0 0 0  0.7 0.3 0 0 0  0 0.3 0.7 0 0  0 0 0 1 0"
-        />
-      </filter>
-      <filter id="filter-protanopia">
-        <feColorMatrix
-          type="matrix"
-          values="0.567 0.433 0 0 0  0.558 0.442 0 0 0  0 0.242 0.758 0 0  0 0 0 1 0"
-        />
-      </filter>
-    </defs>
-  </svg>
-
   <div id="appShell" class="app-shell">
-    <!-- Minimal Quiet Top Strip (Desktop Mode Only) -->
-    <header class="minimal-topbar">
-      <div class="brand-group">
-        <img src="./icon.png" alt="AbyssGaze Icon" class="brand-icon-img" />
-        <span class="brand-title">QuietHaven 靜伴空間</span>
-        <span class="sync-pill mono" id="topTelemetryBadge">● Wi-Fi 實機連動中</span>
-      </div>
+    <!-- ====================================================================
+         COMPUTER CONSOLE VIEW: Strictly ONLY the 3 Physical Items from Sketch
+         ==================================================================== -->
+    <main id="deskConsole" class="desk-console" aria-label="實體三件組模擬控制台">
+      <div class="sketch-sheet">
+        <!-- Tiny silent Wi-Fi sync dot in corner (no text clutter) -->
+        <span id="consoleSyncDot" class="console-sync-dot" title="Wi-Fi 實機連動中"></span>
 
-      <div class="topbar-controls">
-        <button id="btnTogglePhonePeek" type="button" class="pill-btn">📱 手機畫面</button>
-        <button id="btnToggleOledTheme" type="button" class="pill-btn">OLED：關</button>
-        <button id="btnToggleSpecsDrawer" type="button" class="pill-btn">L1 / 測試</button>
-        <button id="btnTogglePureOled" type="button" class="pill-btn">切手機模式</button>
-      </div>
-    </header>
+        <!-- ③ TOP-RIGHT: Oak 3-Slot Stand with 3 Pastel Cards -->
+        <section class="obj-stand-area" aria-label="③ 視覺化任務流程卡座">
+          <span class="num-circle num-3" aria-hidden="true">3</span>
+          <button
+            id="btnConsoleAdvanceCard"
+            type="button"
+            class="sketch-curve-arrow"
+            title="切換／推進下一張流程卡並同步至手機"
+            aria-label="切換流程卡"
+          >
+            <svg width="26" height="22" viewBox="0 0 26 22">
+              <path d="M22 4 Q12 2 7 15" fill="none" stroke="#5C534A" stroke-width="1.6" stroke-linecap="round"/>
+              <path d="M3 10 L7 16 L13 12" fill="none" stroke="#5C534A" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </button>
 
-    <main class="desk-workspace">
-      <!-- DESKTOP SIMPLE SKETCH CANVAS (Default Desktop View matching User's Sketch) -->
-      <section id="deskCanvas" class="desk-canvas" aria-label="QuietHaven 桌面極簡模擬舞台">
-        <div class="desk-paper-frame">
-          <!-- Subtle active state whisper in top-left of paper -->
-          <div class="canvas-status-whisper">
-            <span class="whisper-dot" id="canvasStatusDot"></span>
-            <span id="canvasStatusText">開放交流・歡迎討論</span>
-          </div>
-
-          <!-- ③ TOP-RIGHT: Oak 3-Slot Visual Card Stand (Pastel Blue / Peach / Yellow) -->
-          <div class="sketch-zone-stand" aria-label="③ 三段視覺流程卡座">
-            <div class="sketch-num-badge">③</div>
-            <button id="btnStageAdvanceTask" type="button" class="sketch-advance-arrow" title="點擊推進下一步流程卡">
-              ↷ 下一步
-            </button>
-            <div id="stageOakStandPreview" class="sketch-oak-stand"></div>
-          </div>
-
-          <!-- ① CENTER-LEFT: Walnut 3-State Wood Block with Top & Side Carvings + Under-Glow -->
-          <div class="sketch-zone-cube" aria-label="① 實木三態翻轉方塊">
-            <div class="sketch-num-badge">①</div>
-            <div id="cubeDragArena" class="sketch-cube-wrap" title="點擊切換狀態，或左右拖曳翻轉木塊">
-              <div id="walnutCube3d" class="walnut-block state-open">
-                <!-- Top Carved Face -->
-                <div class="block-top-face" id="blockTopFace">
-                  <span class="carved-top-glyph" id="blockTopGlyph">☀</span>
-                </div>
-                <!-- Front Side Face with all 3 engraved emblems (clickable!) -->
-                <div class="block-front-face">
-                  <button type="button" class="carved-medallion active" data-state="STATE_OPEN" title="太陽面：開放交流">
-                    <span>☀</span>
-                  </button>
-                  <button type="button" class="carved-medallion" data-state="STATE_FOCUS" title="雙環面：深度專注">
-                    <span>◎</span>
-                  </button>
-                  <button type="button" class="carved-medallion" data-state="STATE_RECHARGE" title="弦月面：感官充能">
-                    <span>🌙</span>
-                  </button>
-                </div>
-              </div>
-              <!-- Signature warm bottom aura under the wood block -->
-              <div id="blockUnderGlow" class="block-under-glow"></div>
-            </div>
-            <button id="btnRotateNextCubeFace" type="button" class="sketch-subtle-action">輕翻方塊 ↻</button>
-          </div>
-
-          <!-- ② FOREGROUND: Matte Silicone Pebble + Sliding Wordless Crescent Card -->
-          <div class="sketch-zone-tactile" aria-label="② 減壓石與無字緩衝卡">
-            <div class="tactile-pair">
-              <div class="pebble-wrap">
-                <div class="sketch-num-badge">②</div>
-                <button id="btnStressPebble" type="button" class="sketch-pebble" title="點擊或按住捏握減壓石，同步手機觸覺安撫">
-                  <span class="pebble-shine"></span>
-                </button>
-                <span id="pebbleFeedback" class="sketch-caption">減壓石</span>
-              </div>
-
-              <div class="buffer-wrap">
-                <button id="btnStageMiniBufferCard" type="button" class="sketch-buffer-card" title="點擊遞出／收回無字緩衝卡，同步手機全螢幕顯示">
-                  <span class="buffer-mini-crescent">🌙</span>
-                  <span id="stageMiniBufferMins" class="buffer-mini-mins mono">10m</span>
-                </button>
-                <span class="sketch-caption">無字緩衝卡 ↘</span>
-              </div>
-            </div>
-          </div>
-
-          <!-- Subtle bottom-left helper strip (clean, low-contrast) -->
-          <div class="canvas-footer-hint">
-            <span class="mono" id="nfcPayloadMonitor">?m=open&amp;v=1</span>
-            <span>·</span>
-            <button id="btnStageShowBufferCard" type="button" class="link-quiet">亮出緩衝卡</button>
-            <span>·</span>
-            <button id="btnStageOpenTasks" type="button" class="link-quiet">手機看流程卡</button>
-          </div>
-        </div>
-      </section>
-
-      <!-- PHONE VIEWPORT (Fullscreen on Phone / Collapsible Drawer on Desktop) -->
-      <section id="phonePeekColumn" class="phone-column" aria-label="AbyssGaze × QuietHaven 手機互動介面">
-        <div id="phoneBezel" class="phone-bezel">
-          <div id="phoneViewport" class="phone-viewport">
-            <div class="phone-top-row">
-              <div id="dynamicIslandPill" class="dynamic-island-pill">
-                <span class="island-dot"></span>
-                <span id="islandLabelText" class="island-label mono">[OPEN] · 鏡頭已硬體斷開</span>
-                <span id="islandScoreBadge" class="island-badge mono">0 dB</span>
-              </div>
-              <button id="btnPhoneOledToggle" type="button" class="mini-icon-pill" title="切換溫潤紙感 / 純黑 OLED">OLED</button>
-              <button id="btnToggleStageFromPhone" type="button" class="mini-icon-pill">桌面</button>
-            </div>
-
-            <div id="debounceToast" class="debounce-toast hidden" role="status"></div>
-
-            <div id="localCamPip" class="local-cam-pip hidden">
-              <video id="localCamVideo" autoplay playsinline muted></video>
-              <div class="local-cam-pip-label">端側記憶體偵測中</div>
-            </div>
-
-            <!-- PANE 1: 守護 -->
-            <div id="phonePaneCompanion" class="phone-pane">
-              <div class="companion-stage" id="eyeStageContainer">
-                <div
-                  id="eyeInteractZone"
-                  class="eye-interact-zone"
-                  role="button"
-                  tabindex="0"
-                  aria-label="AbyssGaze 眼靈：輕觸彈跳、左右滑動撫摸、輕戳兩頰驚訝"
-                >
-                  <div id="pebbleRippleRing" class="pebble-ripple-ring" aria-hidden="true"></div>
-                  <svg id="abyssEyeSvg" class="eye-svg" viewBox="0 0 260 260"></svg>
-                </div>
-
-                <div id="moodTagText" class="mood-tag mono">[IDLE · OPEN] · 開放交流</div>
-                <div id="calmInteractionPill" class="calm-pill hidden"></div>
-                <p id="stateSubtitleText" class="state-subtitle">歡迎討論・隨時可口頭交流</p>
-
-                <div id="rechargeTelemetry" class="recharge-telemetry hidden">
-                  <span id="rechargeTimerDisplay" class="recharge-timer mono">10:00</span>
-                  <span id="breathCueBadge" class="breath-cue">吸氣 4 秒</span>
-                </div>
-
-                <div id="slideToRechargeTrack" class="slide-track" role="slider" aria-label="右滑進入弦月充能或緩衝卡">
-                  <span id="slideTrackPrompt" class="slide-track-prompt">右滑啟動弦月充能 10m ›</span>
-                  <div id="slideTrackKnob" class="slide-track-knob">〰</div>
-                </div>
-              </div>
-
-              <div class="companion-aux-row">
-                <button id="btnOpenBufferCard" type="button" class="aux-chip-btn">🌙 緩衝卡</button>
-                <nav id="planBBar" class="plan-b-bar" aria-label="無 NFC 備援切換列">
-                  <button type="button" class="plan-b-dot active" data-mode="open" aria-label="開放交流">☀</button>
-                  <button type="button" class="plan-b-dot" data-mode="focus" aria-label="深度專注">◎</button>
-                  <button type="button" class="plan-b-dot" data-mode="recharge" aria-label="感官充能">🌙</button>
-                </nav>
-                <button id="btnOpenPactShortcut" type="button" class="aux-chip-btn">🤝 公約</button>
-              </div>
-            </div>
-
-            <!-- PANE 2: 時長・眼靈 -->
-            <div id="phonePaneSanctuary" class="phone-pane hidden">
-              <div class="scroll-pane">
-                <div class="paper-card dial-card">
-                  <div class="dial-clock-header">
-                    <div>
-                      <div class="dial-clock-lbl">▶ 開始</div>
-                      <div id="dialStartTime" class="dial-clock-time">--:--</div>
-                      <div class="dial-clock-sub">現在</div>
-                    </div>
-                    <div>
-                      <div class="dial-clock-lbl" style="color:#EA580C;">🏁 預計完成</div>
-                      <div id="dialEndTime" class="dial-clock-time">--:--</div>
-                      <div id="dialDayNote" class="dial-clock-sub">今天</div>
-                    </div>
-                  </div>
-
-                  <div id="durationDialBox" class="dial-box" aria-label="拖曳圓環設定時長">
-                    <svg id="durationDialSvg" width="224" height="224" viewBox="0 0 236 236"></svg>
-                    <svg id="dialCenterEyeSvg" class="dial-center-eye" viewBox="0 0 260 260"></svg>
-                  </div>
-
-                  <div id="dialDurationLabel" class="dial-duration-value">10 分鐘（弦月充能預設）</div>
-                  <div class="preset-row">
-                    <button type="button" class="chip-btn" data-recharge-preset="5">5 分鐘</button>
-                    <button type="button" class="chip-btn active" data-recharge-preset="10">10 分鐘</button>
-                    <button type="button" class="chip-btn" data-recharge-preset="15">15 分鐘</button>
-                  </div>
-                </div>
-
-                <div class="paper-card">
-                  <h4>眼靈聖殿｜虹膜造型與呼吸節律</h4>
-                  <button type="button" class="skin-row active" data-iris-skin="classic_amber">
-                    <span class="skin-dot" style="background:radial-gradient(circle,#FBBF24,#D97706,#431407);"></span>
-                    <div>
-                      <div style="font-size:0.8rem;font-weight:800;">經典琥珀 · Classic Amber</div>
-                      <div style="font-size:0.7rem;color:#78716C;">溫潤陶瓷主瞳・原生預設造型</div>
-                    </div>
-                  </button>
-                  <button type="button" class="skin-row" data-iris-skin="cosmic_nebula">
-                    <span class="skin-dot" style="background:radial-gradient(circle,#38BDF8,#4F46E5,#020617);"></span>
-                    <div>
-                      <div style="font-size:0.8rem;font-weight:800;">星海紫藍 · Cosmic Nebula</div>
-                      <div style="font-size:0.7rem;color:#78716C;">深邃寧靜星空・低刺激舒壓色調</div>
-                    </div>
-                  </button>
-                  <button type="button" class="skin-row" data-iris-skin="mecha_gold">
-                    <span class="skin-dot" style="background:radial-gradient(circle,#FEF08A,#EAB308,#292524);"></span>
-                    <div>
-                      <div style="font-size:0.8rem;font-weight:800;">機甲赤金 · Mecha Gold</div>
-                      <div style="font-size:0.7rem;color:#78716C;">高對比心流守望・深度專注專用</div>
-                    </div>
-                  </button>
-
-                  <div class="kv-line" style="margin-top:8px;">
-                    <span style="font-weight:700;">弦月呼吸引導節律</span>
-                    <select id="prefBreathPattern" class="pill-select">
-                      <option value="4-4">4-4 節律（4s 吸 / 4s 吐）</option>
-                      <option value="4-7-8">4-7-8 節律（深層舒緩）</option>
-                    </select>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <!-- PANE 3: 流程・隱私 -->
-            <div id="phonePanePrivacy" class="phone-pane hidden">
-              <div class="scroll-pane">
-                <div class="paper-card">
-                  <h4>三段視覺流程卡（上限 3 張・每張 ≤ 24 字）</h4>
-                  <div id="drawerTaskList"></div>
-                  <div class="btn-row">
-                    <button id="btnAdvanceTask" type="button" class="action-btn accent">完成「現在進行」→ 下一步推進</button>
-                    <button id="btnCopyAsyncStatus" type="button" class="action-btn">複製禮貌非同步回覆</button>
-                  </div>
-                  <p id="asyncTemplatePreview" class="state-subtitle" style="text-align:left;margin-top:6px;"></p>
-                </div>
-
-                <div class="paper-card">
-                  <h4>硬體級隱私護欄實時狀態</h4>
-                  <div class="kv-line"><span>相機硬體狀態</span><span id="camGuardStatusValue" class="mono">已斷開（0 active tracks）</span></div>
-                  <div class="kv-line"><span>上次切斷耗時 (≤100ms)</span><span id="camKillLatencyValue" class="mono">0.2 ms</span></div>
-                  <div class="kv-line"><span>零遙測網路防線</span><span class="mono">connect-src 'self' (0 外部追蹤)</span></div>
-                  <div class="kv-line"><span>區網電腦↔手機同步</span><span id="lanSyncStatusValue" class="mono">連線中...</span></div>
-                  <div class="kv-line"><span>離線 PWA 快取</span><span id="swStatusValue" class="mono">檢查中...</span></div>
-                  <div class="kv-line"><span>0 dB 微震動回饋</span><input id="prefHaptic" type="checkbox" checked /></div>
-                  <div class="kv-line"><span>專注面自願鏡頭（預設關）</span><input id="prefOptInGaze" type="checkbox" /></div>
-                  <div class="btn-row" style="margin-top:8px;">
-                    <button id="btnTestFocusCam" type="button" class="action-btn">開啟本機前鏡頭實測</button>
-                    <button id="btnTestSimCam" type="button" class="action-btn accent">模擬串流測試 TC-03</button>
-                  </div>
-                </div>
-
-                <div class="paper-card">
-                  <h4>被動 NFC URI &amp; iOS 捷徑單向連動</h4>
-                  <div class="code-block mono" id="nfcUriList"></div>
-                  <div class="btn-row" style="margin-top:8px;">
-                    <button id="btnStartWebNfc" type="button" class="action-btn primary">啟動 Android Web NFC</button>
-                    <button id="btnCopyShortcutGuide" type="button" class="action-btn">複製 iOS 捷徑步驟</button>
-                  </div>
-                </div>
-
-                <div class="paper-card" id="teamPactPoster">
-                  <h4>3 分鐘團隊無聲協作默契公約</h4>
-                  <div class="kv-line"><span>☀ 太陽綠</span><span>歡迎討論、可隨時口頭交流</span></div>
-                  <div class="kv-line"><span>◎ 雙環琥珀</span><span>心流專注中，非緊急改文字留言</span></div>
-                  <div class="kv-line"><span>🌙 弦月霧藍</span><span>感官充能 10 分鐘，請勿打擾</span></div>
-                  <div class="btn-row" style="margin-top:8px;">
-                    <button id="btnPrintTeamPact" type="button" class="action-btn">列印公約海報</button>
-                  </div>
-                </div>
-
-                <div class="paper-card">
-                  <h4>本機資料檢視 &amp; 一鍵完全清零（TC-08）</h4>
-                  <pre class="code-block mono" id="localStorageInspector"></pre>
-                  <div class="btn-row" style="margin-top:8px;">
-                    <button id="btnWipeLocalData" type="button" class="action-btn danger">一鍵完全清除本機資料 (&lt;1s)</button>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <nav class="bottom-tab-bar" aria-label="功能分頁">
-              <button type="button" class="bottom-tab-btn active" data-phone-tab="companion">守護</button>
-              <button type="button" class="bottom-tab-btn" data-phone-tab="sanctuary">時長・眼靈</button>
-              <button type="button" class="bottom-tab-btn" data-phone-tab="privacy">流程・隱私</button>
-            </nav>
-
-            <!-- FR-14: Fullscreen Digital Wordless Crescent Buffer Card -->
-            <div id="bufferCardOverlay" class="buffer-card-overlay hidden" role="dialog" aria-modal="true" aria-label="全螢幕無字弦月緩衝卡">
-              <div class="buffer-card-frame">
-                <svg width="148" height="148" viewBox="0 0 152 152" aria-hidden="true">
-                  <circle cx="76" cy="76" r="66" fill="none" stroke="rgba(47,111,143,0.18)" stroke-width="6" />
-                  <circle cx="76" cy="76" r="66" fill="none" stroke="#2F6F8F" stroke-width="6" stroke-dasharray="310 105" stroke-linecap="round" transform="rotate(-90 76 76)" />
-                  <path d="M 88 46 A 30 30 0 1 0 106 94 A 24 24 0 1 1 88 46 Z" fill="#2F6F8F" />
+          <div class="oak-stand-assembly">
+            <div class="pastel-cards-row" id="consolePastelCards">
+              <!-- Card 1: Soft Blue Wave -->
+              <button type="button" class="pastel-card card-blue active" data-card-slot="0" title="點擊切換卡片 1（現在進行）">
+                <svg width="46" height="36" viewBox="0 0 46 36" aria-hidden="true">
+                  <path d="M5 10 Q14 4 23 10 T41 10 M5 19 Q14 13 23 19 T41 19 M5 28 Q14 22 23 28 T41 28" fill="none" stroke="#3D5668" stroke-width="2" stroke-linecap="round"/>
                 </svg>
-                <div class="buffer-time-label mono" id="bufferCardMinutesText">10 min</div>
+              </button>
+              <!-- Card 2: Soft Peach Rainbow Arch -->
+              <button type="button" class="pastel-card card-peach" data-card-slot="1" title="點擊切換卡片 2（下一步）">
+                <svg width="46" height="36" viewBox="0 0 46 36" aria-hidden="true">
+                  <path d="M5 30 A18 18 0 0 1 41 30 M10 30 A13 13 0 0 1 36 30 M15 30 A8 8 0 0 1 31 30 M20 30 A3 3 0 0 1 26 30" fill="none" stroke="#6E4C3E" stroke-width="1.8" stroke-linecap="round"/>
+                </svg>
+              </button>
+              <!-- Card 3: Soft Yellow Layered Sun -->
+              <button type="button" class="pastel-card card-yellow" data-card-slot="2" title="點擊切換卡片 3（待確認）">
+                <svg width="46" height="36" viewBox="0 0 46 36" aria-hidden="true">
+                  <path d="M6 31 A17 17 0 0 1 40 31 Z" fill="rgba(166,132,58,0.22)" stroke="#6B5B35" stroke-width="1.6"/>
+                  <path d="M12 31 A11 11 0 0 1 34 31" fill="none" stroke="#6B5B35" stroke-width="1.6"/>
+                  <path d="M18 31 A5 5 0 0 1 28 31" fill="none" stroke="#6B5B35" stroke-width="1.6"/>
+                </svg>
+              </button>
+            </div>
+            <div class="oak-slotted-base"></div>
+          </div>
+        </section>
+
+        <!-- ① CENTER-LEFT: Walnut Wood Block with Top & Front Engraved Icons + Under-Glow -->
+        <section class="obj-block-area" aria-label="① 實木三態翻轉方塊">
+          <span class="num-circle num-1" aria-hidden="true">1</span>
+
+          <div id="cubeDragArena" class="wood-block-wrap" title="點擊木塊翻轉狀態，或點正面三個雕刻符號直接切換">
+            <div id="walnutBlock" class="walnut-block state-open">
+              <!-- Top Face -->
+              <div id="blockTopFace" class="block-top-face">
+                <svg id="blockTopSvg" width="44" height="34" viewBox="0 0 44 34" aria-hidden="true"></svg>
               </div>
-              <div class="buffer-tap-hint">輕觸任意處返回眼靈陪伴</div>
+              <!-- Front Face with 3 Carved Medallions -->
+              <div class="block-front-face">
+                <button type="button" class="carved-btn active" data-state="STATE_OPEN" aria-label="太陽面：開放交流">
+                  <svg width="30" height="30" viewBox="0 0 32 32">
+                    <circle cx="16" cy="16" r="6" fill="none" stroke="currentColor" stroke-width="1.8"/>
+                    <path d="M16 4V7M16 25V28M4 16H7M25 16H28M7.5 7.5L9.8 9.8M22.2 22.2L24.5 24.5M24.5 7.5L22.2 9.8M9.8 22.2L7.5 24.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+                  </svg>
+                </button>
+                <button type="button" class="carved-btn" data-state="STATE_FOCUS" aria-label="雙環面：深度專注">
+                  <svg width="30" height="30" viewBox="0 0 32 32">
+                    <circle cx="16" cy="16" r="10.5" fill="none" stroke="currentColor" stroke-width="1.8"/>
+                    <circle cx="16" cy="16" r="6.2" fill="none" stroke="currentColor" stroke-width="1.8"/>
+                    <circle cx="16" cy="16" r="2.2" fill="currentColor"/>
+                  </svg>
+                </button>
+                <button type="button" class="carved-btn" data-state="STATE_RECHARGE" aria-label="弦月面：感官充能">
+                  <svg width="30" height="30" viewBox="0 0 32 32">
+                    <path d="M20 7A9 9 0 1 0 25 22A7.2 7.2 0 1 1 20 7Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+                  </svg>
+                </button>
+              </div>
+            </div>
+            <!-- Warm under-glow beneath wood block -->
+            <div id="blockUnderGlow" class="block-under-glow"></div>
+          </div>
+        </section>
+
+        <!-- ② FOREGROUND: Silicone Stress Pebble + Blank Wordless Buffer Card -->
+        <section class="obj-tactile-area" aria-label="② 矽膠減壓石與無字緩衝卡">
+          <div class="tactile-cluster">
+            <div class="pebble-slot">
+              <span class="num-circle num-2-top" aria-hidden="true">2</span>
+              <button id="btnStressPebble" type="button" class="sketch-pebble" aria-label="捏握減壓石">
+                <span class="pebble-highlight"></span>
+              </button>
+              <span class="num-circle num-2-bot" aria-hidden="true">2</span>
+            </div>
+
+            <div class="buffer-slot">
+              <button id="btnConsoleBufferCard" type="button" class="sketch-blank-card" aria-label="遞出或收回無字緩衝卡">
+                <span class="blank-card-inner"></span>
+                <svg class="blank-card-arrow" width="22" height="18" viewBox="0 0 22 18" aria-hidden="true">
+                  <path d="M3 3 Q12 4 18 14" fill="none" stroke="#5C534A" stroke-width="1.6" stroke-linecap="round"/>
+                  <path d="M12 13 L18 15 L19 9" fill="none" stroke="#5C534A" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </button>
             </div>
           </div>
-        </div>
-      </section>
+        </section>
+      </div>
     </main>
 
-    <!-- OPTIONAL COLLAPSIBLE DRAWER FOR L1 POD / TC-01..TC-10 / COLORBLIND CHECK -->
-    <aside id="specsDrawer" class="specs-drawer hidden" aria-label="L1 與系統驗收測試面板">
-      <div class="specs-drawer-header">
-        <strong>L1 微空間 × 色覺驗證 × TC-01～TC-10</strong>
-        <button id="btnCloseSpecsDrawer" type="button" class="pill-btn">關閉</button>
-      </div>
-
-      <div class="specs-drawer-body">
-        <div class="paper-card">
-          <h4>快速演示測試與色覺驗證</h4>
-          <div class="btn-row">
-            <select id="colorblindSelect" class="pill-select" aria-label="色覺模擬檢查">
-              <option value="normal">色覺：正常視角 (TC-09)</option>
-              <option value="deuteranopia">紅綠色盲 Deuteranopia</option>
-              <option value="protanopia">紅色盲 Protanopia</option>
-              <option value="achromatopsia">全色盲灰階</option>
-            </select>
-            <button id="btnRapidDebounceDemo" type="button" class="action-btn">連敲弦月 3 次 (TC-02)</button>
-            <button id="btnFastCountdownDemo" type="button" class="action-btn accent">5 秒歸零測試 (0 dB)</button>
+    <!-- ====================================================================
+         REAL USER-FACING PHONE DEMO INTERFACE (Mobile Screen View)
+         ==================================================================== -->
+    <section id="phoneDemoShell" class="phone-shell" aria-label="QuietHaven × AbyssGaze 手機端使用者介面">
+      <div id="phoneViewport" class="phone-viewport">
+        <!-- DynamicIslandBanner Top Floating Pill -->
+        <div class="phone-top-row">
+          <div id="dynamicIslandPill" class="dynamic-island-pill">
+            <span class="island-dot"></span>
+            <span id="islandLabelText" class="island-label mono">[OPEN] · 鏡頭已硬體斷開</span>
+            <span id="islandScoreBadge" class="island-badge mono">0 dB</span>
           </div>
+          <button id="btnPhoneOledToggle" type="button" class="mini-icon-pill" title="切換溫潤紙感 / 純黑 OLED">OLED</button>
         </div>
 
-        <div class="paper-card">
-          <h4>L1｜專注充能艙 × 3 公尺可視驗證</h4>
-          <div id="podDiorama" class="pod-diorama lighting-warm">
-            <div class="pod-distance-tag mono" id="podDistanceTag">走道視角：1.0 公尺</div>
-            <div class="pod-oak-slats" aria-hidden="true"></div>
-            <div id="podLinenCurtain" class="pod-linen-curtain" aria-hidden="true"></div>
-            <div id="podDeskScene" class="pod-desk-scene">
-              <div id="podMiniCube" class="pod-mini-cube" style="background:#5E826D;color:#ECFDF5;">☀</div>
-              <div style="width:46px;height:30px;border-radius:50%;background:#7c8c82;opacity:0.9;"></div>
-              <div class="pod-mini-phone"><svg id="podMiniPhoneEye" width="32" height="32" viewBox="0 0 40 40"></svg></div>
+        <div id="debounceToast" class="debounce-toast hidden" role="status"></div>
+
+        <div id="localCamPip" class="local-cam-pip hidden">
+          <video id="localCamVideo" autoplay playsinline muted></video>
+          <div class="local-cam-pip-label">端側記憶體偵測中</div>
+        </div>
+
+        <!-- PANE 1: 守護 (3D Porcelain AbyssEye + Petting/Squish/Poke + Slide-to-Recharge) -->
+        <div id="phonePaneCompanion" class="phone-pane">
+          <div class="companion-stage" id="eyeStageContainer">
+            <div
+              id="eyeInteractZone"
+              class="eye-interact-zone"
+              role="button"
+              tabindex="0"
+              aria-label="AbyssGaze 眼靈：輕觸彈跳、左右滑動撫摸、輕戳兩頰驚訝"
+            >
+              <div id="pebbleRippleRing" class="pebble-ripple-ring" aria-hidden="true"></div>
+              <svg id="abyssEyeSvg" class="eye-svg" viewBox="0 0 260 260"></svg>
+            </div>
+
+            <div id="moodTagText" class="mood-tag mono">[IDLE · OPEN] · 開放交流</div>
+            <div id="calmInteractionPill" class="calm-pill hidden"></div>
+            <p id="stateSubtitleText" class="state-subtitle">歡迎討論・隨時可口頭交流</p>
+
+            <div id="rechargeTelemetry" class="recharge-telemetry hidden">
+              <span id="rechargeTimerDisplay" class="recharge-timer mono">10:00</span>
+              <span id="breathCueBadge" class="breath-cue">吸氣 4 秒</span>
+            </div>
+
+            <div id="slideToRechargeTrack" class="slide-track" role="slider" aria-label="右滑進入弦月充能或緩衝卡">
+              <span id="slideTrackPrompt" class="slide-track-prompt">右滑啟動弦月充能 10m ›</span>
+              <div id="slideTrackKnob" class="slide-track-knob">〰</div>
             </div>
           </div>
-          <div style="margin-top:10px;display:grid;gap:8px;">
-            <label class="kv-line"><span>亞麻布簾遮蔽</span><span id="valCurtain" class="mono">48%</span></label>
-            <input id="sliderCurtain" type="range" min="0" max="72" value="48" />
-            <label class="kv-line"><span>走道距離 (0.5–3.0m)</span><button id="btnWarmLight" type="button" class="action-btn">2700K</button><button id="btnHarshLight" type="button" class="action-btn">冷白光</button></label>
-            <input id="sliderDistance" type="range" min="5" max="30" value="10" />
+
+          <div class="companion-aux-row">
+            <button id="btnOpenBufferCard" type="button" class="aux-chip-btn">🌙 緩衝卡</button>
+            <nav id="planBBar" class="plan-b-bar" aria-label="無 NFC 備援切換列">
+              <button type="button" class="plan-b-dot active" data-mode="open" aria-label="開放交流">☀</button>
+              <button type="button" class="plan-b-dot" data-mode="focus" aria-label="深度專注">◎</button>
+              <button type="button" class="plan-b-dot" data-mode="recharge" aria-label="感官充能">🌙</button>
+            </nav>
+            <button id="btnOpenPactShortcut" type="button" class="aux-chip-btn">🤝 公約</button>
           </div>
         </div>
 
-        <div class="paper-card">
-          <div class="panel-title-row">
-            <h4>SRS 驗收測試（TC-01～TC-10）</h4>
-            <button id="btnRunTcSuite" type="button" class="action-btn accent">重新驗收</button>
+        <!-- PANE 2: 時長・眼靈 (DurationWheelDial + Iris Skins) -->
+        <div id="phonePaneSanctuary" class="phone-pane hidden">
+          <div class="scroll-pane">
+            <div class="paper-card dial-card">
+              <div class="dial-clock-header">
+                <div>
+                  <div class="dial-clock-lbl">▶ 開始</div>
+                  <div id="dialStartTime" class="dial-clock-time">--:--</div>
+                  <div class="dial-clock-sub">現在</div>
+                </div>
+                <div>
+                  <div class="dial-clock-lbl" style="color:#EA580C;">🏁 預計完成</div>
+                  <div id="dialEndTime" class="dial-clock-time">--:--</div>
+                  <div id="dialDayNote" class="dial-clock-sub">今天</div>
+                </div>
+              </div>
+
+              <div id="durationDialBox" class="dial-box" aria-label="拖曳圓環設定時長">
+                <svg id="durationDialSvg" width="224" height="224" viewBox="0 0 236 236"></svg>
+                <svg id="dialCenterEyeSvg" class="dial-center-eye" viewBox="0 0 260 260"></svg>
+              </div>
+
+              <div id="dialDurationLabel" class="dial-duration-value">10 分鐘（弦月充能預設）</div>
+              <div class="preset-row">
+                <button type="button" class="chip-btn" data-recharge-preset="5">5 分鐘</button>
+                <button type="button" class="chip-btn active" data-recharge-preset="10">10 分鐘</button>
+                <button type="button" class="chip-btn" data-recharge-preset="15">15 分鐘</button>
+              </div>
+            </div>
+
+            <div class="paper-card">
+              <h4>眼靈聖殿｜虹膜造型與呼吸節律</h4>
+              <button type="button" class="skin-row active" data-iris-skin="classic_amber">
+                <span class="skin-dot" style="background:radial-gradient(circle,#FBBF24,#D97706,#431407);"></span>
+                <div>
+                  <div style="font-size:0.8rem;font-weight:800;">經典琥珀 · Classic Amber</div>
+                  <div style="font-size:0.7rem;color:#78716C;">溫潤陶瓷主瞳・原生預設造型</div>
+                </div>
+              </button>
+              <button type="button" class="skin-row" data-iris-skin="cosmic_nebula">
+                <span class="skin-dot" style="background:radial-gradient(circle,#38BDF8,#4F46E5,#020617);"></span>
+                <div>
+                  <div style="font-size:0.8rem;font-weight:800;">星海紫藍 · Cosmic Nebula</div>
+                  <div style="font-size:0.7rem;color:#78716C;">深邃寧靜星空・低刺激舒壓色調</div>
+                </div>
+              </button>
+              <button type="button" class="skin-row" data-iris-skin="mecha_gold">
+                <span class="skin-dot" style="background:radial-gradient(circle,#FEF08A,#EAB308,#292524);"></span>
+                <div>
+                  <div style="font-size:0.8rem;font-weight:800;">機甲赤金 · Mecha Gold</div>
+                  <div style="font-size:0.7rem;color:#78716C;">高對比心流守望・深度專注專用</div>
+                </div>
+              </button>
+
+              <div class="kv-line" style="margin-top:8px;">
+                <span style="font-weight:700;">弦月呼吸引導節律</span>
+                <select id="prefBreathPattern" class="pill-select">
+                  <option value="4-4">4-4 節律（4s 吸 / 4s 吐）</option>
+                  <option value="4-7-8">4-7-8 節律（深層舒緩）</option>
+                </select>
+              </div>
+            </div>
           </div>
-          <table class="tc-table">
-            <thead><tr><th>編號</th><th>項目</th><th>結果</th><th>說明</th></tr></thead>
-            <tbody id="tcTableBody"></tbody>
-          </table>
+        </div>
+
+        <!-- PANE 3: 流程・隱私 -->
+        <div id="phonePanePrivacy" class="phone-pane hidden">
+          <div class="scroll-pane">
+            <div class="paper-card">
+              <h4>三段視覺流程卡（上限 3 張・每張 ≤ 24 字）</h4>
+              <div id="drawerTaskList"></div>
+              <div class="btn-row">
+                <button id="btnAdvanceTask" type="button" class="action-btn accent">完成「現在進行」→ 下一步推進</button>
+                <button id="btnCopyAsyncStatus" type="button" class="action-btn">複製禮貌非同步回覆</button>
+              </div>
+              <p id="asyncTemplatePreview" class="state-subtitle" style="text-align:left;margin-top:6px;"></p>
+            </div>
+
+            <div class="paper-card">
+              <h4>硬體級隱私護欄實時狀態</h4>
+              <div class="kv-line"><span>相機硬體狀態</span><span id="camGuardStatusValue" class="mono">已斷開（0 active tracks）</span></div>
+              <div class="kv-line"><span>上次切斷耗時 (≤100ms)</span><span id="camKillLatencyValue" class="mono">0.2 ms</span></div>
+              <div class="kv-line"><span>零遙測網路防線</span><span class="mono">connect-src 'self' (0 外部追蹤)</span></div>
+              <div class="kv-line"><span>區網電腦↔手機同步</span><span id="lanSyncStatusValue" class="mono">連線中...</span></div>
+              <div class="kv-line"><span>離線 PWA 快取</span><span id="swStatusValue" class="mono">檢查中...</span></div>
+              <div class="kv-line"><span>0 dB 微震動回饋</span><input id="prefHaptic" type="checkbox" checked /></div>
+              <div class="kv-line"><span>專注面自願鏡頭（預設關）</span><input id="prefOptInGaze" type="checkbox" /></div>
+              <div class="btn-row" style="margin-top:8px;">
+                <button id="btnTestFocusCam" type="button" class="action-btn">開啟本機前鏡頭實測</button>
+                <button id="btnTestSimCam" type="button" class="action-btn accent">模擬串流測試 TC-03</button>
+              </div>
+            </div>
+
+            <div class="paper-card">
+              <h4>被動 NFC URI &amp; iOS 捷徑單向連動</h4>
+              <div class="code-block mono" id="nfcUriList"></div>
+              <div class="btn-row" style="margin-top:8px;">
+                <button id="btnStartWebNfc" type="button" class="action-btn primary">啟動 Android Web NFC</button>
+                <button id="btnCopyShortcutGuide" type="button" class="action-btn">複製 iOS 捷徑步驟</button>
+              </div>
+            </div>
+
+            <div class="paper-card" id="teamPactPoster">
+              <h4>3 分鐘團隊無聲協作默契公約</h4>
+              <div class="kv-line"><span>☀ 太陽綠</span><span>歡迎討論、可隨時口頭交流</span></div>
+              <div class="kv-line"><span>◎ 雙環琥珀</span><span>心流專注中，非緊急改文字留言</span></div>
+              <div class="kv-line"><span>🌙 弦月霧藍</span><span>感官充能 10 分鐘，請勿打擾</span></div>
+              <div class="btn-row" style="margin-top:8px;">
+                <button id="btnPrintTeamPact" type="button" class="action-btn">列印公約海報</button>
+              </div>
+            </div>
+
+            <div class="paper-card">
+              <h4>本機資料檢視 &amp; 一鍵完全清零（TC-08）</h4>
+              <pre class="code-block mono" id="localStorageInspector"></pre>
+              <div class="btn-row" style="margin-top:8px;">
+                <button id="btnWipeLocalData" type="button" class="action-btn danger">一鍵完全清除本機資料 (&lt;1s)</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <nav class="bottom-tab-bar" aria-label="功能分頁">
+          <button type="button" class="bottom-tab-btn active" data-phone-tab="companion">守護</button>
+          <button type="button" class="bottom-tab-btn" data-phone-tab="sanctuary">時長・眼靈</button>
+          <button type="button" class="bottom-tab-btn" data-phone-tab="privacy">流程・隱私</button>
+        </nav>
+
+        <!-- FR-14: Fullscreen Digital Wordless Crescent Buffer Card -->
+        <div id="bufferCardOverlay" class="buffer-card-overlay hidden" role="dialog" aria-modal="true" aria-label="全螢幕無字弦月緩衝卡">
+          <div class="buffer-card-frame">
+            <svg width="148" height="148" viewBox="0 0 152 152" aria-hidden="true">
+              <circle cx="76" cy="76" r="66" fill="none" stroke="rgba(47,111,143,0.18)" stroke-width="6" />
+              <circle cx="76" cy="76" r="66" fill="none" stroke="#2F6F8F" stroke-width="6" stroke-dasharray="310 105" stroke-linecap="round" transform="rotate(-90 76 76)" />
+              <path d="M 88 46 A 30 30 0 1 0 106 94 A 24 24 0 1 1 88 46 Z" fill="#2F6F8F" />
+            </svg>
+            <div class="buffer-time-label mono" id="bufferCardMinutesText">10 min</div>
+          </div>
+          <div class="buffer-tap-hint">輕觸任意處返回眼靈陪伴</div>
         </div>
       </div>
-    </aside>
+    </section>
   </div>
 
   <script type="module" src="./app.js"></script>
