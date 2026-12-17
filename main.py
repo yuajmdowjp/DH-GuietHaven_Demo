@@ -68,6 +68,7 @@ class LocalDemoSyncHub:
             "oled_standby": False,
             "iris_skin": "classic_amber",
             "phone_tab": "companion",
+            "active_slot": 0,
             "task_cards": None,
         }
 
@@ -101,6 +102,7 @@ class LocalDemoSyncHub:
                 "oled_standby",
                 "iris_skin",
                 "phone_tab",
+                "active_slot",
                 "task_cards",
             ):
                 if key in payload:
@@ -135,6 +137,8 @@ class QuietHavenHandler(SimpleHTTPRequestHandler):
         ".webmanifest": "application/manifest+json; charset=utf-8",
         ".json": "application/json; charset=utf-8",
         ".png": "image/png",
+        ".jpg": "image/jpeg",
+        ".jpeg": "image/jpeg",
         ".svg": "image/svg+xml",
     }
 
@@ -143,7 +147,8 @@ class QuietHavenHandler(SimpleHTTPRequestHandler):
         super().__init__(*args, **kwargs)
 
     def end_headers(self) -> None:
-        self.send_header("Cache-Control", "no-cache")
+        self.send_header("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0")
+        self.send_header("Pragma", "no-cache")
         super().end_headers()
 
     def log_message(self, format: str, *args: Any) -> None:

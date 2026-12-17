@@ -43,18 +43,6 @@ const STATE_GLYPHS = {
   [STATES.RECHARGE]: '🌙',
 };
 
-const BLOCK_TOP_SVGS = {
-  [STATES.OPEN]: `
-    <circle cx="22" cy="17" r="6" fill="none" stroke="rgba(42,22,12,0.78)" stroke-width="1.9"/>
-    <path d="M22 5V8M22 26V29M10 17H13M31 17H34M13.5 8.5L15.8 10.8M28.2 23.2L30.5 25.5M30.5 8.5L28.2 10.8M15.8 23.2L13.5 25.5" stroke="rgba(42,22,12,0.78)" stroke-width="1.7" stroke-linecap="round"/>`,
-  [STATES.FOCUS]: `
-    <circle cx="22" cy="17" r="10.5" fill="none" stroke="rgba(42,22,12,0.78)" stroke-width="1.9"/>
-    <circle cx="22" cy="17" r="6.2" fill="none" stroke="rgba(42,22,12,0.78)" stroke-width="1.9"/>
-    <circle cx="22" cy="17" r="2.3" fill="rgba(42,22,12,0.78)"/>`,
-  [STATES.RECHARGE]: `
-    <path d="M26 8A9 9 0 1 0 31 23A7.2 7.2 0 1 1 26 8Z" fill="none" stroke="rgba(42,22,12,0.78)" stroke-width="1.9" stroke-linejoin="round"/>`,
-};
-
 function svgEl(tag, attrs = {}) {
   const node = document.createElementNS(SVG_NS, tag);
   for (const [k, v] of Object.entries(attrs)) {
@@ -176,12 +164,12 @@ class QuietHavenApp {
       // Phone OLED toggle
       btnPhoneOledToggle: $('btnPhoneOledToggle'),
 
-      // Pure 3-Object Computer Simulator Console
+      // Pure 3-Object Figure 4 Sketch Prototype Console
       consoleSyncDot: $('consoleSyncDot'),
       cubeDragArena: $('cubeDragArena'),
       walnutBlock: $('walnutBlock'),
       blockTopFace: $('blockTopFace'),
-      blockTopSvg: $('blockTopSvg'),
+      btnBlockFlipArrow: $('btnBlockFlipArrow'),
       blockUnderGlow: $('blockUnderGlow'),
       carvedBtns: Array.from(document.querySelectorAll('.carved-btn')),
       btnStressPebble: $('btnStressPebble'),
@@ -215,21 +203,21 @@ class QuietHavenApp {
 
   _determineInitialLayoutMode() {
     const params = new URLSearchParams(window.location.search);
-    const hasNfcLaunch = Boolean(parseNfcPayloadToState(window.location.search));
+    const forceConsole = params.get('console') === '1';
     const forceOled = params.get('oled') === '1';
-    const forcePhone = params.get('phone') === '1';
-    const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
-    const isDesktopConsole = window.innerWidth >= 900;
+    const forcePhone = params.get('phone') === '1' || forceOled;
+    const isStandalone =
+      window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+    const isRealMobile =
+      /Android|iPhone|iPod|Mobile/i.test(navigator.userAgent) ||
+      (window.matchMedia('(pointer: coarse)').matches && window.innerWidth <= 820);
 
     if (forceOled) {
       this.prefs = savePreferences({ ...this.prefs, oled_standby: true });
     }
 
-    if (!hasNfcLaunch && !forceOled && !forcePhone && !isStandalone && isDesktopConsole) {
-      this.dom.appShell.classList.add('console-mode');
-    } else {
-      this.dom.appShell.classList.remove('console-mode');
-    }
+    const useConsoleMode = forceConsole || (!forcePhone && !isStandalone && !isRealMobile);
+    this.dom.appShell.classList.toggle('console-mode', useConsoleMode);
   }
 
   _applyOledTheme(enabled) {
@@ -359,7 +347,12 @@ class QuietHavenApp {
 
     this.dom.btnPrintTeamPact.addEventListener('click', () => window.print());
 
-    // Console ① Walnut Wood Block: carved buttons + top face flip
+    // Console ① Walnut Wood Block: carved buttons + top face flip + <-> arrow
+    const cycleNextBlockState = () => {
+      const order = [STATES.OPEN, STATES.FOCUS, STATES.RECHARGE];
+      const next = order[(order.indexOf(this.fsm.state) + 1) % order.length];
+      this.applyStateTransition(next, { source: 'nfc' });
+    };
     this.dom.carvedBtns.forEach((btn) => {
       btn.addEventListener('click', (e) => {
         e.stopPropagation();
@@ -368,10 +361,9 @@ class QuietHavenApp {
     });
     this.dom.blockTopFace.addEventListener('click', () => {
       if (this._cubeJustDragged) return;
-      const order = [STATES.OPEN, STATES.FOCUS, STATES.RECHARGE];
-      const next = order[(order.indexOf(this.fsm.state) + 1) % order.length];
-      this.applyStateTransition(next, { source: 'nfc' });
+      cycleNextBlockState();
     });
+    this.dom.btnBlockFlipArrow.addEventListener('click', cycleNextBlockState);
 
     // Console ② Silicone Stress Pebble Press & Hold -> syncs ripple + AbyssEye soothing aura to phone
     const startPebbleSqueeze = (e) => {
@@ -648,9 +640,9 @@ class QuietHavenApp {
       if (Math.hypot(dx, dy) > 8) {
         this._cubeJustDragged = true;
       }
-      const rotY = Math.max(-28, Math.min(28, dx * 0.28));
-      const rotX = Math.max(-18, Math.min(24, 6 - dy * 0.22));
-      block.style.transform = `perspective(640px) rotateX(${rotX.toFixed(1)}deg) rotateY(${rotY.toFixed(1)}deg)`;
+      const shiftX = Math.max(-14, Math.min(14, dx * 0.16));
+      const shiftY = Math.max(-8, Math.min(8, dy * 0.1));
+      arena.style.transform = `translate(${shiftX.toFixed(1)}px, ${shiftY.toFixed(1)}px)`;
     });
 
     const releaseCube = (e) => {
@@ -658,7 +650,7 @@ class QuietHavenApp {
       dragging = false;
       block.classList.remove('dragging');
       const dx = e.clientX - startX;
-      block.style.transform = '';
+      arena.style.transform = '';
 
       if (this._cubeJustDragged) {
         const order = [STATES.OPEN, STATES.FOCUS, STATES.RECHARGE];
@@ -977,7 +969,6 @@ class QuietHavenApp {
 
     this.dom.walnutBlock.classList.remove('state-open', 'state-focus', 'state-recharge');
     this.dom.walnutBlock.classList.add(`state-${meta.modeParam}`);
-    this.dom.blockTopSvg.innerHTML = BLOCK_TOP_SVGS[stateId] || BLOCK_TOP_SVGS[STATES.OPEN];
     this.dom.carvedBtns.forEach((btn) => {
       btn.classList.toggle('active', btn.dataset.state === stateId);
     });
@@ -1188,7 +1179,11 @@ class QuietHavenApp {
       const card = this.taskCards[slotIdx];
       if (card) {
         const label = card.label_short || SLOT_TITLES[slotIdx];
-        btn.title = `${SLOT_TITLES[slotIdx]}：${label}`;
+        const text = `③ ${SLOT_TITLES[slotIdx]}：${label}`;
+        const titleEl = btn.querySelector('title');
+        if (titleEl) {
+          titleEl.textContent = text;
+        }
       }
     });
   }
@@ -1434,8 +1429,15 @@ class QuietHavenApp {
       return;
     }
     try {
-      const reg = await navigator.serviceWorker.register('./sw.js');
-      this.dom.swStatusValue.textContent = reg.active ? 'Cache-First 已就緒（飛航可用）' : '已註冊離線快取';
+      if ('caches' in window) {
+        const keys = await window.caches.keys();
+        await Promise.all(
+          keys.filter((k) => k !== 'quiethaven-abyss-v6').map((k) => window.caches.delete(k))
+        );
+      }
+      const reg = await navigator.serviceWorker.register('./sw.js?v=6', { updateViaCache: 'none' });
+      reg.update().catch(() => {});
+      this.dom.swStatusValue.textContent = reg.active ? '離線快取已就緒（飛航可用）' : '已註冊離線快取';
     } catch {
       this.dom.swStatusValue.textContent = '需 HTTPS / localhost 啟用離線快取';
     }

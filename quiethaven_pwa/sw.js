@@ -1,9 +1,10 @@
 /**
- * QuietHaven × AbyssGaze — Offline-First Service Worker (Cache-First)
- * Ensures 100% functionality in Airplane Mode (FR-12, NFR-07, TC-04) with 0 external requests.
+ * QuietHaven × AbyssGaze — Network-First + Offline-Fallback Service Worker
+ * Always serves latest assets when online on LAN/localhost, while preserving 100%
+ * functionality in Airplane Mode (FR-12, NFR-07, TC-04) with 0 external requests.
  */
 
-const CACHE_NAME = 'quiethaven-abyss-v5';
+const CACHE_NAME = 'quiethaven-abyss-v6';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -12,6 +13,7 @@ const CORE_ASSETS = [
   './storage.js',
   './eye.js',
   './app.js',
+  './prototype-sketch.jpg',
   './manifest.webmanifest',
   './icon.png',
   './favicon.png',
@@ -27,11 +29,25 @@ self.addEventListener('install', (event) => {
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
-    )
+    (async () => {
+      const keys = await caches.keys();
+      const staleKeys = keys.filter((k) => k !== CACHE_NAME);
+      await Promise.all(staleKeys.map((k) => caches.delete(k)));
+      await self.clients.claim();
+      if (staleKeys.length > 0) {
+        const windowClients = await self.clients.matchAll({ type: 'window' });
+        await Promise.all(
+          windowClients.map(async (client) => {
+            try {
+              await client.navigate(client.url);
+            } catch {
+              // Ignore if navigation is disallowed
+            }
+          })
+        );
+      }
+    })()
   );
-  self.clients.claim();
 });
 
 self.addEventListener('fetch', (event) => {
@@ -46,23 +62,22 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  if (req.mode === 'navigate' || url.pathname.endsWith('/') || url.pathname.endsWith('/index.html')) {
-    event.respondWith(
-      caches.match('./index.html').then((cached) => cached || fetch(req))
-    );
-    return;
-  }
-
   event.respondWith(
-    caches.match(req).then((cached) => {
-      if (cached) return cached;
-      return fetch(req).then((response) => {
+    fetch(req)
+      .then((response) => {
         if (response && response.status === 200 && response.type === 'basic') {
           const clone = response.clone();
           caches.open(CACHE_NAME).then((cache) => cache.put(req, clone));
         }
         return response;
-      });
-    })
+      })
+      .catch(async () => {
+        const exact = await caches.match(req, { ignoreSearch: true });
+        if (exact) return exact;
+        if (req.mode === 'navigate') {
+          return caches.match('./index.html', { ignoreSearch: true });
+        }
+        throw new Error('Offline cache miss');
+      })
   );
 });

@@ -7,7 +7,7 @@
     http-equiv="Content-Security-Policy"
     content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; media-src 'self' mediastream:; connect-src 'self'; object-src 'none'; base-uri 'self';"
   />
-  <meta name="theme-color" content="#F7F3EA" />
+  <meta name="theme-color" content="#FDF7EB" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="QuietHaven" />
@@ -15,120 +15,214 @@
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="icon" type="image/png" href="./favicon.png" />
   <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
-  <link rel="stylesheet" href="./styles.css" />
+  <link rel="stylesheet" href="./styles.css?v=6" />
 </head>
 <body>
-  <div id="appShell" class="app-shell">
+  <div id="appShell" class="app-shell console-mode">
     <!-- ====================================================================
-         COMPUTER CONSOLE VIEW: Strictly ONLY the 3 Physical Items from Sketch
+         COMPUTER CONSOLE VIEW: Direct Interactive Figure 4 Sketch Prototype
          ==================================================================== -->
-    <main id="deskConsole" class="desk-console" aria-label="實體三件組模擬控制台">
-      <div class="sketch-sheet">
-        <!-- Tiny silent Wi-Fi sync dot in corner (no text clutter) -->
+    <main id="deskConsole" class="desk-console" aria-label="物理伴行三件組工業設計手繪原型控制台">
+      <div class="sketch-prototype-stage">
+        <img
+          src="./prototype-sketch.jpg?v=6"
+          alt="物理伴行三件組工業設計手繪稿"
+          class="prototype-sketch-img"
+          width="1240"
+          height="668"
+          draggable="false"
+        />
+
+        <!-- Silent Wi-Fi sync status dot -->
         <span id="consoleSyncDot" class="console-sync-dot" title="Wi-Fi 實機連動中"></span>
 
-        <!-- ③ TOP-RIGHT: Oak 3-Slot Stand with 3 Pastel Cards -->
-        <section class="obj-stand-area" aria-label="③ 視覺化任務流程卡座">
-          <span class="num-circle num-3" aria-hidden="true">3</span>
-          <button
-            id="btnConsoleAdvanceCard"
-            type="button"
-            class="sketch-curve-arrow"
-            title="切換／推進下一張流程卡並同步至手機"
-            aria-label="切換流程卡"
+        <!-- Precision SVG Interactive Overlay Mapped Directly Onto Figure 4 Artwork -->
+        <svg
+          id="sketchOverlaySvg"
+          class="sketch-overlay-svg"
+          viewBox="0 0 1240 668"
+          aria-label="三件組手繪原型互動層"
+        >
+          <defs>
+            <filter id="sketchSoftGlow" x="-30%" y="-30%" width="160%" height="160%">
+              <feGaussianBlur stdDeviation="8" result="blur" />
+              <feMerge>
+                <feMergeNode in="blur" />
+                <feMergeNode in="SourceGraphic" />
+              </feMerge>
+            </filter>
+          </defs>
+
+          <!-- ① Walnut 3-State Flipping Wood Block -->
+          <g id="walnutBlock" class="walnut-block state-open">
+            <!-- L-Shaped Bottom Ambient Under-Glow right along the drawn light lines -->
+            <g id="blockUnderGlow" class="block-under-glow">
+              <polyline points="144,401 255,470 518,347" class="underglow-aura" />
+              <polyline points="144,401 255,470 518,347" class="underglow-core" />
+            </g>
+
+            <!-- Top Plank Drag & Click Flip Surface -->
+            <g id="cubeDragArena" class="wood-block-drag">
+              <polygon
+                id="blockTopFace"
+                class="block-top-hotspot"
+                points="156,226 412,137 513,184 253,285"
+              >
+                <title>① 實木方塊：點擊頂面或左右拖曳翻轉切換三態</title>
+              </polygon>
+            </g>
+
+            <!-- Drawn <-> Flip Arrow beside Wood Block -->
+            <rect
+              id="btnBlockFlipArrow"
+              class="sketch-arrow-hotspot"
+              x="528"
+              y="194"
+              width="94"
+              height="57"
+              rx="14"
+              role="button"
+              tabindex="0"
+              aria-label="翻轉實木方塊至下一狀態"
+            >
+              <title>① 翻轉實木方塊（太陽 → 雙環 → 弦月）</title>
+            </rect>
+
+            <!-- Carved State Symbols on Wood Block -->
+            <ellipse
+              class="carved-btn active"
+              data-state="STATE_OPEN"
+              cx="195"
+              cy="344"
+              rx="38"
+              ry="45"
+              role="button"
+              tabindex="0"
+              aria-label="太陽面：開放交流"
+            >
+              <title>☀ 太陽面：開放交流</title>
+            </ellipse>
+            <ellipse
+              class="carved-btn active"
+              data-state="STATE_OPEN"
+              cx="305"
+              cy="354"
+              rx="31"
+              ry="37"
+              role="button"
+              tabindex="0"
+              aria-label="太陽面：開放交流"
+            >
+              <title>☀ 太陽面：開放交流</title>
+            </ellipse>
+            <ellipse
+              class="carved-btn"
+              data-state="STATE_FOCUS"
+              cx="389"
+              cy="317"
+              rx="33"
+              ry="39"
+              role="button"
+              tabindex="0"
+              aria-label="雙環面：深度專注"
+            >
+              <title>◎ 雙環面：深度專注</title>
+            </ellipse>
+            <ellipse
+              class="carved-btn"
+              data-state="STATE_RECHARGE"
+              cx="475"
+              cy="281"
+              rx="32"
+              ry="39"
+              role="button"
+              tabindex="0"
+              aria-label="弦月面：感官充能"
+            >
+              <title>🌙 弦月面：感官充能（強制硬體關閉鏡頭）</title>
+            </ellipse>
+          </g>
+
+          <!-- ② Silicone Stress Pebble + Blank Wordless Buffer Card -->
+          <g
+            id="btnStressPebble"
+            class="sketch-pebble"
+            role="button"
+            tabindex="0"
+            aria-label="按住捏握矽膠減壓石"
           >
-            <svg width="26" height="22" viewBox="0 0 26 22">
-              <path d="M22 4 Q12 2 7 15" fill="none" stroke="#5C534A" stroke-width="1.6" stroke-linecap="round"/>
-              <path d="M3 10 L7 16 L13 12" fill="none" stroke="#5C534A" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
-            </svg>
-          </button>
+            <polygon
+              class="pebble-aura-poly"
+              points="498,438 546,374 626,341 709,342 745,379 719,442 642,498 552,513 502,484"
+            />
+            <polygon
+              class="pebble-hit-poly"
+              points="498,438 546,374 626,341 709,342 745,379 719,442 642,498 552,513 502,484"
+            >
+              <title>② 矽膠減壓石：按住同步無聲觸覺安撫波紋至手機</title>
+            </polygon>
+          </g>
 
-          <div class="oak-stand-assembly">
-            <div class="pastel-cards-row" id="consolePastelCards">
-              <!-- Card 1: Soft Blue Wave -->
-              <button type="button" class="pastel-card card-blue active" data-card-slot="0" title="點擊切換卡片 1（現在進行）">
-                <svg width="46" height="36" viewBox="0 0 46 36" aria-hidden="true">
-                  <path d="M5 10 Q14 4 23 10 T41 10 M5 19 Q14 13 23 19 T41 19 M5 28 Q14 22 23 28 T41 28" fill="none" stroke="#3D5668" stroke-width="2" stroke-linecap="round"/>
-                </svg>
-              </button>
-              <!-- Card 2: Soft Peach Rainbow Arch -->
-              <button type="button" class="pastel-card card-peach" data-card-slot="1" title="點擊切換卡片 2（下一步）">
-                <svg width="46" height="36" viewBox="0 0 46 36" aria-hidden="true">
-                  <path d="M5 30 A18 18 0 0 1 41 30 M10 30 A13 13 0 0 1 36 30 M15 30 A8 8 0 0 1 31 30 M20 30 A3 3 0 0 1 26 30" fill="none" stroke="#6E4C3E" stroke-width="1.8" stroke-linecap="round"/>
-                </svg>
-              </button>
-              <!-- Card 3: Soft Yellow Layered Sun -->
-              <button type="button" class="pastel-card card-yellow" data-card-slot="2" title="點擊切換卡片 3（待確認）">
-                <svg width="46" height="36" viewBox="0 0 46 36" aria-hidden="true">
-                  <path d="M6 31 A17 17 0 0 1 40 31 Z" fill="rgba(166,132,58,0.22)" stroke="#6B5B35" stroke-width="1.6"/>
-                  <path d="M12 31 A11 11 0 0 1 34 31" fill="none" stroke="#6B5B35" stroke-width="1.6"/>
-                  <path d="M18 31 A5 5 0 0 1 28 31" fill="none" stroke="#6B5B35" stroke-width="1.6"/>
-                </svg>
-              </button>
-            </div>
-            <div class="oak-slotted-base"></div>
-          </div>
-        </section>
+          <polygon
+            id="btnConsoleBufferCard"
+            class="sketch-blank-card"
+            points="763,399 878,440 775,576 647,518"
+            role="button"
+            tabindex="0"
+            aria-label="遞出或收回無字緩衝卡"
+          >
+            <title>② 無字緩衝卡：點擊於手機彈出／收回全螢幕緩衝卡</title>
+          </polygon>
 
-        <!-- ① CENTER-LEFT: Walnut Wood Block with Top & Front Engraved Icons + Under-Glow -->
-        <section class="obj-block-area" aria-label="① 實木三態翻轉方塊">
-          <span class="num-circle num-1" aria-hidden="true">1</span>
+          <!-- ③ Oak 3-Slot Stand with 3 Pastel Cards + Curved Advance Arrow -->
+          <g id="consolePastelCards">
+            <polygon
+              class="pastel-card card-blue active"
+              data-card-slot="0"
+              points="849,112 946,147 904,329 810,286"
+              role="button"
+              tabindex="0"
+              aria-label="流程卡 1：現在進行"
+            >
+              <title>③ 卡片 1（現在進行）</title>
+            </polygon>
+            <polygon
+              class="pastel-card card-peach"
+              data-card-slot="1"
+              points="947,148 1047,186 998,371 905,331"
+              role="button"
+              tabindex="0"
+              aria-label="流程卡 2：下一步"
+            >
+              <title>③ 卡片 2（下一步）</title>
+            </polygon>
+            <polygon
+              class="pastel-card card-yellow"
+              data-card-slot="2"
+              points="1044,179 1146,219 1096,409 999,373"
+              role="button"
+              tabindex="0"
+              aria-label="流程卡 3：待確認"
+            >
+              <title>③ 卡片 3（待確認）</title>
+            </polygon>
+          </g>
 
-          <div id="cubeDragArena" class="wood-block-wrap" title="點擊木塊翻轉狀態，或點正面三個雕刻符號直接切換">
-            <div id="walnutBlock" class="walnut-block state-open">
-              <!-- Top Face -->
-              <div id="blockTopFace" class="block-top-face">
-                <svg id="blockTopSvg" width="44" height="34" viewBox="0 0 44 34" aria-hidden="true"></svg>
-              </div>
-              <!-- Front Face with 3 Carved Medallions -->
-              <div class="block-front-face">
-                <button type="button" class="carved-btn active" data-state="STATE_OPEN" aria-label="太陽面：開放交流">
-                  <svg width="30" height="30" viewBox="0 0 32 32">
-                    <circle cx="16" cy="16" r="6" fill="none" stroke="currentColor" stroke-width="1.8"/>
-                    <path d="M16 4V7M16 25V28M4 16H7M25 16H28M7.5 7.5L9.8 9.8M22.2 22.2L24.5 24.5M24.5 7.5L22.2 9.8M9.8 22.2L7.5 24.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
-                  </svg>
-                </button>
-                <button type="button" class="carved-btn" data-state="STATE_FOCUS" aria-label="雙環面：深度專注">
-                  <svg width="30" height="30" viewBox="0 0 32 32">
-                    <circle cx="16" cy="16" r="10.5" fill="none" stroke="currentColor" stroke-width="1.8"/>
-                    <circle cx="16" cy="16" r="6.2" fill="none" stroke="currentColor" stroke-width="1.8"/>
-                    <circle cx="16" cy="16" r="2.2" fill="currentColor"/>
-                  </svg>
-                </button>
-                <button type="button" class="carved-btn" data-state="STATE_RECHARGE" aria-label="弦月面：感官充能">
-                  <svg width="30" height="30" viewBox="0 0 32 32">
-                    <path d="M20 7A9 9 0 1 0 25 22A7.2 7.2 0 1 1 20 7Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
-                  </svg>
-                </button>
-              </div>
-            </div>
-            <!-- Warm under-glow beneath wood block -->
-            <div id="blockUnderGlow" class="block-under-glow"></div>
-          </div>
-        </section>
-
-        <!-- ② FOREGROUND: Silicone Stress Pebble + Blank Wordless Buffer Card -->
-        <section class="obj-tactile-area" aria-label="② 矽膠減壓石與無字緩衝卡">
-          <div class="tactile-cluster">
-            <div class="pebble-slot">
-              <span class="num-circle num-2-top" aria-hidden="true">2</span>
-              <button id="btnStressPebble" type="button" class="sketch-pebble" aria-label="捏握減壓石">
-                <span class="pebble-highlight"></span>
-              </button>
-              <span class="num-circle num-2-bot" aria-hidden="true">2</span>
-            </div>
-
-            <div class="buffer-slot">
-              <button id="btnConsoleBufferCard" type="button" class="sketch-blank-card" aria-label="遞出或收回無字緩衝卡">
-                <span class="blank-card-inner"></span>
-                <svg class="blank-card-arrow" width="22" height="18" viewBox="0 0 22 18" aria-hidden="true">
-                  <path d="M3 3 Q12 4 18 14" fill="none" stroke="#5C534A" stroke-width="1.6" stroke-linecap="round"/>
-                  <path d="M12 13 L18 15 L19 9" fill="none" stroke="#5C534A" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
-                </svg>
-              </button>
-            </div>
-          </div>
-        </section>
+          <rect
+            id="btnConsoleAdvanceCard"
+            class="sketch-arrow-hotspot"
+            x="988"
+            y="106"
+            width="70"
+            height="58"
+            rx="14"
+            role="button"
+            tabindex="0"
+            aria-label="推進下一張流程卡"
+          >
+            <title>③ 推進流程卡（將「下一步」推進為「現在進行」）</title>
+          </rect>
+        </svg>
       </div>
     </main>
 
@@ -338,6 +432,6 @@
     </section>
   </div>
 
-  <script type="module" src="./app.js"></script>
+  <script type="module" src="./app.js?v=6"></script>
 </body>
 </html>
