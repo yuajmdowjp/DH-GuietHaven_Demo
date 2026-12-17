@@ -419,6 +419,33 @@ body.cb-achromatopsia #appShell {
   cursor: grab;
 }
 
+.pebble-ripple-ring {
+  position: absolute;
+  width: 170px;
+  height: 170px;
+  border-radius: 50%;
+  border: 2.5px solid rgba(94, 130, 109, 0.7);
+  box-shadow: 0 0 28px rgba(94, 130, 109, 0.35);
+  opacity: 0;
+  pointer-events: none;
+  transform: scale(0.76);
+}
+
+.pebble-ripple-ring.active {
+  animation: pebbleWave 0.9s ease-out infinite;
+}
+
+@keyframes pebbleWave {
+  0% {
+    opacity: 0.85;
+    transform: scale(0.78);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.42);
+  }
+}
+
 .eye-interact-zone:active {
   cursor: grabbing;
 }
@@ -1058,6 +1085,12 @@ body.cb-achromatopsia #appShell {
   width: 120px;
   height: 120px;
   perspective: 520px;
+  touch-action: none;
+  cursor: grab;
+}
+
+.cube-scene:active {
+  cursor: grabbing;
 }
 
 .walnut-cube {
@@ -1067,6 +1100,10 @@ body.cb-achromatopsia #appShell {
   transform-style: preserve-3d;
   transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
   transform: rotateX(-24deg) rotateY(-32deg);
+}
+
+.walnut-cube.dragging {
+  transition: none;
 }
 
 .walnut-cube.show-open { transform: rotateX(-86deg) rotateY(0deg) rotateZ(-14deg); }
@@ -1160,8 +1197,36 @@ body.cb-achromatopsia #appShell {
 }
 
 .stress-pebble.squeezed {
-  transform: scale(0.92, 0.88);
-  box-shadow: 0 0 0 10px rgba(94, 130, 109, 0.2);
+  transform: scale(0.9, 0.85);
+  box-shadow: 0 0 0 12px rgba(94, 130, 109, 0.28), 0 0 0 22px rgba(94, 130, 109, 0.12);
+}
+
+.stage-mini-buffer-card {
+  width: 72px;
+  height: 98px;
+  margin: 4px auto 8px;
+  border-radius: 12px;
+  border: 2px solid rgba(47, 111, 143, 0.35);
+  background: linear-gradient(155deg, #f3efe7 0%, #e5dfd2 100%);
+  color: #2f6f8f;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  box-shadow: 0 6px 14px rgba(43, 38, 35, 0.14);
+  transition: transform 0.24s ease, box-shadow 0.24s ease, border-color 0.24s ease;
+}
+
+.stage-mini-buffer-card:hover {
+  transform: translateY(-3px);
+}
+
+.stage-mini-buffer-card.active {
+  transform: translateY(-6px) scale(1.05);
+  border-color: #2f6f8f;
+  box-shadow: 0 12px 24px rgba(47, 111, 143, 0.28);
 }
 
 .oak-stand-preview {
@@ -1178,11 +1243,44 @@ body.cb-achromatopsia #appShell {
   color: #2b2623;
   border-radius: 7px;
   padding: 7px 6px;
-  min-height: 74px;
+  min-height: 86px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
+  gap: 4px;
   box-shadow: 0 3px 6px rgba(43, 38, 35, 0.22);
+}
+
+.oak-mini-icon-btn {
+  border: 1px solid #e5dfd3;
+  background: #ffffff;
+  color: #57483f;
+  border-radius: 6px;
+  padding: 2px 6px;
+  font-size: 0.95rem;
+  cursor: pointer;
+  align-self: center;
+}
+
+.oak-mini-icon-btn:hover {
+  border-color: #d97706;
+}
+
+.oak-mini-input {
+  width: 100%;
+  border: none;
+  border-bottom: 1px dashed #d6cbb8;
+  background: transparent;
+  color: #2b2623;
+  font-size: 0.7rem;
+  font-weight: 600;
+  padding: 2px 0;
+  outline: none;
+  text-align: center;
+}
+
+.oak-mini-input:focus {
+  border-bottom-color: #d97706;
 }
 
 .oak-mini-slot {

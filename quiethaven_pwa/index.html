@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta
     http-equiv="Content-Security-Policy"
-    content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; media-src 'self' mediastream:; connect-src 'none'; object-src 'none'; base-uri 'self';"
+    content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; media-src 'self' mediastream:; connect-src 'self'; object-src 'none'; base-uri 'self';"
   />
   <meta name="theme-color" content="#F3F1EC" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -48,7 +48,7 @@
       </div>
 
       <div class="topbar-controls">
-        <span class="pill-badge mono" id="topTelemetryBadge">CSP connect-src 'none' · 0 筆外傳</span>
+        <span class="pill-badge mono" id="topTelemetryBadge">Wi-Fi 實機同步中 · 0 外部追蹤</span>
         <select id="colorblindSelect" class="pill-select" aria-label="色覺模擬檢查">
           <option value="normal">色覺：正常視角 (TC-09)</option>
           <option value="deuteranopia">色覺模擬：紅綠色盲 Deuteranopia</option>
@@ -95,6 +95,7 @@
                   tabindex="0"
                   aria-label="AbyssGaze 眼靈：輕觸彈跳、左右滑動撫摸、輕戳兩頰驚訝"
                 >
+                  <div id="pebbleRippleRing" class="pebble-ripple-ring" aria-hidden="true"></div>
                   <svg id="abyssEyeSvg" class="eye-svg" viewBox="0 0 260 260"></svg>
                 </div>
 
@@ -222,7 +223,11 @@
                   </div>
                   <div class="kv-line">
                     <span>零遙測網路防線</span>
-                    <span class="mono">connect-src 'none' (0 外傳)</span>
+                    <span class="mono">connect-src 'self' (0 外部追蹤)</span>
+                  </div>
+                  <div class="kv-line">
+                    <span>區網電腦↔手機同步</span>
+                    <span id="lanSyncStatusValue" class="mono">連線中...</span>
                   </div>
                   <div class="kv-line">
                     <span>離線 PWA 快取</span>
@@ -328,7 +333,7 @@
                 <span class="tag-chip mono">NTAG215 · 1.5s 防抖</span>
               </div>
               <div class="cube-stage-arena">
-                <div class="cube-scene">
+                <div class="cube-scene" id="cubeDragArena" title="拖曳旋轉 3D 方塊，或點擊面觸發狀態">
                   <div id="walnutCube3d" class="walnut-cube show-open">
                     <div class="cube-face face-top" data-cube-state="STATE_OPEN">
                       <div class="engraved-emblem engraved-open">☀</div>
@@ -347,6 +352,7 @@
                     <div class="cube-face face-bottom"></div>
                   </div>
                 </div>
+                <p class="state-subtitle" style="margin:0;">按住拖曳翻轉方塊，或點擊任一面同步至手機</p>
 
                 <div class="cube-face-buttons">
                   <button type="button" class="cube-face-btn active" data-state="STATE_OPEN">
@@ -366,6 +372,7 @@
                 <div class="code-block mono" id="nfcPayloadMonitor" style="width:100%;"></div>
 
                 <div class="btn-row" style="width:100%;">
+                  <button id="btnRotateNextCubeFace" type="button" class="action-btn primary">🔄 翻轉至下一面 (同步手機)</button>
                   <button id="btnRapidDebounceDemo" type="button" class="action-btn">模擬 1 秒內連敲弦月 3 次 (TC-02)</button>
                   <button id="btnFastCountdownDemo" type="button" class="action-btn accent">模擬倒數最後 5 秒歸零 (0 dB)</button>
                 </div>
@@ -374,29 +381,35 @@
 
             <article class="panel-card">
               <div class="panel-title-row">
-                <h3>L2｜純物理免電伴行組（0 dB 無聲容錯）</h3>
-                <span class="tag-chip">無手機 100% 可用</span>
+                <h3>L2｜純物理免電伴行組（電腦操作即時同步手機）</h3>
+                <span class="tag-chip">按壓 / 翻卡即時連動</span>
               </div>
 
               <div class="trio-row">
                 <div class="paper-card" style="text-align:center;">
                   <h4>隨身矽膠減壓石</h4>
-                  <button id="btnStressPebble" type="button" class="stress-pebble">長按定錨</button>
-                  <div id="pebbleFeedback" class="state-subtitle">Shore A 35-45・0 dB</div>
+                  <button id="btnStressPebble" type="button" class="stress-pebble">按住捏握</button>
+                  <div id="pebbleFeedback" class="state-subtitle">點擊或長按 → 手機出現定錨漣漪</div>
                 </div>
                 <div class="paper-card" style="text-align:center; display:flex; flex-direction:column; justify-content:space-between;">
                   <h4>無字弦月緩衝卡</h4>
-                  <p class="state-subtitle" style="margin:6px 0;">85×54mm 霧面卡・靜默離席 10 min</p>
-                  <button id="btnStageShowBufferCard" type="button" class="action-btn accent">在手機亮出緩衝卡</button>
+                  <button id="btnStageMiniBufferCard" type="button" class="stage-mini-buffer-card" title="點擊遞出或收回緩衝卡">
+                    <span style="font-size:1.15rem;">🌙</span>
+                    <span id="stageMiniBufferMins" class="mono" style="font-size:0.75rem;font-weight:800;">10 min</span>
+                  </button>
+                  <button id="btnStageShowBufferCard" type="button" class="action-btn accent">在手機亮出 / 收回緩衝卡</button>
                 </div>
               </div>
 
               <div class="paper-card">
                 <div class="panel-title-row" style="margin-bottom:8px;">
-                  <h4>橡木三段視覺流程卡座（同步手機）</h4>
-                  <button id="btnStageOpenTasks" type="button" class="action-btn" style="padding:4px 8px;font-size:0.7rem;">編輯卡片</button>
+                  <h4>橡木三段視覺流程卡座（點擊符號或文字直接改，即時同步手機）</h4>
                 </div>
                 <div id="stageOakStandPreview" class="oak-stand-preview"></div>
+                <div class="btn-row" style="margin-top:10px;">
+                  <button id="btnStageAdvanceTask" type="button" class="action-btn accent">✅ 完成目前步驟 → 卡片推進</button>
+                  <button id="btnStageOpenTasks" type="button" class="action-btn">📱 在手機展開三段流程卡</button>
+                </div>
               </div>
             </article>
           </div>
