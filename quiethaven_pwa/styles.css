@@ -1567,10 +1567,155 @@ select {
 }
 
 .async-card-message {
-  font-size: 1.02rem;
+  font-size: 0.94rem;
   font-weight: 800;
-  line-height: 1.55;
-  margin: 0 0 16px;
+  line-height: 1.5;
+  margin: 0 0 12px;
+}
+
+.silent-drop-section {
+  text-align: left;
+  background: rgba(243, 238, 228, 0.86);
+  border: 1px solid var(--paper-border);
+  border-radius: 14px;
+  padding: 10px;
+  margin-bottom: 12px;
+}
+
+.phone-viewport.oled-blackout .silent-drop-section {
+  background: rgba(255, 255, 255, 0.05);
+  border-color: rgba(255, 255, 255, 0.14);
+}
+
+.silent-drop-label {
+  font-size: 0.68rem;
+  font-weight: 800;
+  color: var(--ink-secondary);
+  margin-bottom: 7px;
+}
+
+.silent-quick-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.silent-note-chip {
+  text-align: left;
+  border: 1px solid var(--paper-border);
+  background: #ffffff;
+  color: var(--ink-primary);
+  border-radius: 10px;
+  padding: 6px 9px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.14s ease, border-color 0.16s ease, background-color 0.16s ease;
+}
+
+.silent-note-chip:hover {
+  border-color: #d97706;
+  background: #fffbeb;
+}
+
+.phone-viewport.oled-blackout .silent-note-chip {
+  background: rgba(255, 255, 255, 0.07);
+  border-color: rgba(255, 255, 255, 0.14);
+  color: #e2e8f0;
+}
+
+.silent-custom-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.held-messages-tray {
+  margin-top: 6px;
+  padding: 8px 10px;
+  border-radius: 13px;
+  border: 1.5px solid rgba(94, 130, 109, 0.45);
+  background: linear-gradient(155deg, #eef6f0 0%, #e1efe5 100%);
+  color: #1f3d2c;
+  animation: gentleTrayFadeIn 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.phone-viewport.oled-blackout .held-messages-tray {
+  background: rgba(22, 101, 52, 0.24);
+  border-color: rgba(74, 222, 128, 0.45);
+  color: #bbf7d0;
+}
+
+@keyframes gentleTrayFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.held-tray-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+
+.held-tray-title {
+  font-size: 0.72rem;
+  font-weight: 900;
+}
+
+.held-tray-clear {
+  border: 1px solid currentColor;
+  background: rgba(255, 255, 255, 0.6);
+  color: inherit;
+  border-radius: 999px;
+  padding: 2px 8px;
+  font-size: 0.64rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.phone-viewport.oled-blackout .held-tray-clear {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.held-messages-list {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 0.73rem;
+  font-weight: 700;
+}
+
+.negotiate-box {
+  margin-top: 8px;
+  padding: 9px 10px;
+  border-radius: 12px;
+  border: 1.5px solid rgba(196, 116, 57, 0.38);
+  background: rgba(254, 243, 199, 0.45);
+}
+
+.phone-viewport.oled-blackout .negotiate-box {
+  background: rgba(217, 119, 6, 0.14);
+  border-color: rgba(251, 146, 60, 0.38);
+}
+
+.negotiate-title {
+  font-size: 0.69rem;
+  font-weight: 800;
+  color: #9a3412;
+  margin-bottom: 5px;
+}
+
+.phone-viewport.oled-blackout .negotiate-title {
+  color: #fdba74;
 }
 
 .async-card-actions {

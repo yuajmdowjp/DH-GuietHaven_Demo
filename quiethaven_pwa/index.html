@@ -15,7 +15,7 @@
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="icon" type="image/png" href="./favicon.png" />
   <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
-  <link rel="stylesheet" href="./styles.css?v=9" />
+  <link rel="stylesheet" href="./styles.css?v=10" />
 </head>
 <body>
   <div id="appShell" class="app-shell console-mode">
@@ -250,15 +250,24 @@
 
         <!-- PANE 1: 守護 (3m Hallway Beacon + 3D Porcelain AbyssEye + Single-Step Pastel Anchor + Slide-to-Recharge) -->
         <div id="phonePaneCompanion" class="phone-pane">
-          <!-- Upgrade 1: 3-Meter Hallway High-Contrast Beacon & 1-Tap Async Reply Card Trigger -->
+          <!-- Upgrade 1: 3-Meter Hallway High-Contrast Beacon & Colleague Silent Note Trigger -->
           <div id="hallwayBeaconBar" class="hallway-beacon state-open" role="region" aria-label="走道三公尺狀態立牌">
             <div class="beacon-main">
               <span id="hallwayBeaconGlyph" class="beacon-glyph" aria-hidden="true">☀</span>
               <span id="hallwayBeaconTitle" class="beacon-title">開放交流・歡迎討論</span>
             </div>
-            <button id="btnOpenAsyncCard" type="button" class="beacon-async-btn" title="展開非同步留言狀態卡">
-              💬 留言卡
+            <button id="btnOpenAsyncCard" type="button" class="beacon-async-btn" title="查看狀態卡或留下不打擾小紙條">
+              <span id="beaconAsyncBtnLabel">👋 留話卡</span>
             </button>
+          </div>
+
+          <!-- Warm Welcome-Back Digest Tray (Unlocks ONLY when flipped back to ☀ Sun) -->
+          <div id="heldMessagesTray" class="held-messages-tray hidden" role="status" aria-live="polite">
+            <div class="held-tray-header">
+              <span id="heldTrayTitle" class="held-tray-title">☀ 歡迎回來 · 剛剛有 1 則不打擾留話</span>
+              <button id="btnClearHeldNotes" type="button" class="held-tray-clear">已讀收起</button>
+            </div>
+            <div id="heldMessagesList" class="held-messages-list"></div>
           </div>
 
           <div class="companion-stage" id="eyeStageContainer">
@@ -408,7 +417,25 @@
               <div id="drawerTaskList"></div>
               <div class="btn-row">
                 <button id="btnAdvanceTask" type="button" class="action-btn accent">完成「現在進行」→ 下一步推進</button>
-                <button id="btnCopyAsyncStatus" type="button" class="action-btn">複製禮貌非同步回覆</button>
+                <button id="btnToggleNegotiateBox" type="button" class="action-btn">🤝 臨時插單協商</button>
+                <button id="btnCopyAsyncStatus" type="button" class="action-btn">複製對外狀態語</button>
+              </div>
+
+              <!-- 3-Slot Physical Capacity Boundary Negotiation Strip -->
+              <div id="insertNegotiateBox" class="negotiate-box hidden">
+                <div class="negotiate-title">🪵 卡座物理上限 3 槽已滿 · 與交辦者共同選擇置換槽位（不疊加第 4 件負荷）：</div>
+                <input
+                  id="negotiateTaskInput"
+                  type="text"
+                  class="task-input negotiate-input"
+                  maxlength="24"
+                  value="客戶急件：確認首頁修改版"
+                  placeholder="輸入新插單事項（≤ 24 字）"
+                />
+                <div class="btn-row" style="margin-top:7px;">
+                  <button id="btnSwapSlot1" type="button" class="chip-btn">↻ 置換第 2 槽（下一步）</button>
+                  <button id="btnSwapSlot2" type="button" class="chip-btn">↻ 置換第 3 槽（待確認）</button>
+                </div>
               </div>
               <p id="asyncTemplatePreview" class="state-subtitle" style="text-align:left;margin-top:6px;"></p>
             </div>
@@ -438,10 +465,10 @@
             </div>
 
             <div class="paper-card" id="teamPactPoster">
-              <h4>3 分鐘團隊無聲協作默契公約</h4>
-              <div class="kv-line"><span>☀ 太陽綠</span><span>歡迎討論、可隨時口頭交流</span></div>
-              <div class="kv-line"><span>◎ 雙環琥珀</span><span>心流專注中，非緊急改文字留言</span></div>
-              <div class="kv-line"><span>🌙 弦月霧藍</span><span>感官充能 10 分鐘，請勿打擾</span></div>
+              <h4>3 分鐘團隊無聲協作默契公約（去標籤通用設計）</h4>
+              <div class="kv-line"><span>☀ 太陽綠</span><span>開放交流時段，歡迎直接口頭討論</span></div>
+              <div class="kv-line"><span>◎ 雙環琥珀</span><span>心流專注中，可點「留話卡」靜音暫存不拍肩</span></div>
+              <div class="kv-line"><span>🌙 弦月霧藍</span><span>暫離緩衝 10 分鐘（不追問原因・時間到即回）</span></div>
               <div class="btn-row" style="margin-top:8px;">
                 <button id="btnPrintTeamPact" type="button" class="action-btn">列印公約海報</button>
               </div>
@@ -463,16 +490,42 @@
           <button type="button" class="bottom-tab-btn" data-phone-tab="privacy">流程・隱私</button>
         </nav>
 
-        <!-- Upgrade 1: Colleague-Facing Polite Async Message Status Card Modal -->
-        <div id="asyncCardOverlay" class="async-card-overlay hidden" role="dialog" aria-modal="true" aria-label="非同步留言狀態卡">
+        <!-- Colleague-Facing Polite Status & Zero-Interruption Silent Note Drop Modal -->
+        <div id="asyncCardOverlay" class="async-card-overlay hidden" role="dialog" aria-modal="true" aria-label="同事不打擾留話與狀態卡">
           <div class="async-card-sheet">
-            <div id="asyncCardBadge" class="async-card-badge">◎ 深度專注中</div>
+            <div id="asyncCardBadge" class="async-card-badge">◎ 深度專注</div>
             <p id="asyncCardMessage" class="async-card-message">
-              目前進入深度專注心流，非緊急事項請先文字留言，預計 30 分鐘後回覆 🟠
+              目前正在專注處理手邊進度，非緊急事項請先留文字訊息，告一段落後立刻回覆 🟠
             </p>
+
+            <div class="silent-drop-section">
+              <div class="silent-drop-label">👋 同事／同學免拍肩留話（靜音暫存，翻回 ☀ 太陽面才顯示）：</div>
+              <div class="silent-quick-list">
+                <button type="button" class="silent-note-chip" data-quick-note="☕ 等你翻回太陽面找我聊一下">
+                  ☕ 等你翻回太陽面找我聊一下
+                </button>
+                <button type="button" class="silent-note-chip" data-quick-note="📩 已傳訊息給你，不急著回">
+                  📩 已傳訊息給你，不急著回
+                </button>
+                <button type="button" class="silent-note-chip" data-quick-note="📄 資料放桌角了，空閒再看即可">
+                  📄 資料放桌角了，空閒再看即可
+                </button>
+              </div>
+              <div class="silent-custom-row">
+                <input
+                  id="customColleagueNoteInput"
+                  type="text"
+                  class="task-input"
+                  maxlength="28"
+                  placeholder="或留一句簡短小紙條（≤ 28 字）"
+                />
+                <button id="btnSendCustomNote" type="button" class="chip-btn active">靜音投遞</button>
+              </div>
+            </div>
+
             <div class="async-card-actions">
-              <button id="btnModalCopyAsync" type="button" class="action-btn accent">📋 複製非同步狀態語</button>
-              <button id="btnCloseAsyncCard" type="button" class="action-btn">返回</button>
+              <button id="btnModalCopyAsync" type="button" class="action-btn">📋 複製本人狀態語</button>
+              <button id="btnCloseAsyncCard" type="button" class="action-btn">關閉</button>
             </div>
           </div>
         </div>
@@ -512,6 +565,6 @@
     </section>
   </div>
 
-  <script type="module" src="./app.js?v=9"></script>
+  <script type="module" src="./app.js?v=10"></script>
 </body>
 </html>
