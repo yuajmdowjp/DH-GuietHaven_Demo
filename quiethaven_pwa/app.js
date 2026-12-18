@@ -237,6 +237,10 @@ class QuietHavenApp {
       blockUnderGlow: $('blockUnderGlow'),
       carvedBtns: Array.from(document.querySelectorAll('.carved-btn')),
       btnStressPebble: $('btnStressPebble'),
+      pebbleJellyInner: $('pebbleJellyInner'),
+      pebbleThumbDimple: $('pebbleThumbDimple'),
+      pebbleCastShadow: $('pebbleCastShadow'),
+      pebbleDeskRipples: $('pebbleDeskRipples'),
       btnConsoleBufferCard: $('btnConsoleBufferCard'),
       btnConsoleAdvanceCard: $('btnConsoleAdvanceCard'),
       consolePastelCards: $('consolePastelCards'),
@@ -477,22 +481,101 @@ class QuietHavenApp {
     });
     this.dom.btnBlockFlipArrow.addEventListener('click', cycleNextBlockState);
 
-    // Console ② Silicone Stress Pebble Press & Hold -> syncs ripple + AbyssEye soothing aura to phone
-    const startPebbleSqueeze = (e) => {
-      e.preventDefault();
-      this.dom.btnStressPebble.classList.add('squeezed');
-      this._triggerPhonePebbleReaction(true);
-      this._publishSyncEvent({ type: 'pebble_squeeze', holding: true });
+    // Console ② Soft-Silicone Stress Pebble: Quick-Squish Rebound, Rub-Kneading & 4s/4s Co-Breathing
+    let pebblePointerActive = false;
+    let pebbleDownAt = 0;
+    let pebbleMinSquishTimer = null;
+    let pebbleReboundTimer = null;
+
+    const updatePebbleKneadCoords = (e) => {
+      const rect = this.dom.btnStressPebble.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      const rawX = ((e.clientX - rect.left) / rect.width) * 100;
+      const rawY = ((e.clientY - rect.top) / rect.height) * 100;
+      const pxPct = Math.max(22, Math.min(78, rawX));
+      const pyPct = Math.max(24, Math.min(76, rawY));
+      const nx = (pxPct - 50) / 28;
+      const ny = (pyPct - 50) / 26;
+      const st = this.dom.btnStressPebble.style;
+      st.setProperty('--press-x', `${pxPct.toFixed(1)}%`);
+      st.setProperty('--press-y', `${pyPct.toFixed(1)}%`);
+      st.setProperty('--knead-tx', `${(nx * 3.4).toFixed(1)}px`);
+      st.setProperty('--knead-ty', `${(2.4 + ny * 2.2).toFixed(1)}px`);
+      st.setProperty('--knead-rot', `${(-1.2 + nx * 3.0).toFixed(2)}deg`);
+      st.setProperty('--knead-skew', `${(2.0 - nx * 3.8).toFixed(2)}deg`);
     };
-    const endPebbleSqueeze = () => {
-      if (!this.dom.btnStressPebble.classList.contains('squeezed')) return;
+
+    const triggerOnceDeskRipple = () => {
+      const ripples = this.dom.pebbleDeskRipples;
+      if (!ripples) return;
+      ripples.classList.remove('pulse-once');
+      void ripples.offsetWidth;
+      ripples.classList.add('pulse-once');
+    };
+
+    const finishPebbleRelease = () => {
       this.dom.btnStressPebble.classList.remove('squeezed');
+      this.dom.pebbleCastShadow?.classList.remove('squeezed');
+      this.dom.pebbleDeskRipples?.classList.remove('holding');
+      triggerOnceDeskRipple();
+
+      this.dom.btnStressPebble.classList.remove('rebounding');
+      void this.dom.btnStressPebble.offsetWidth;
+      this.dom.btnStressPebble.classList.add('rebounding');
+      if (pebbleReboundTimer !== null) window.clearTimeout(pebbleReboundTimer);
+      pebbleReboundTimer = window.setTimeout(() => {
+        this.dom.btnStressPebble.classList.remove('rebounding');
+      }, 680);
+
       this._triggerPhonePebbleReaction(false);
       this._publishSyncEvent({ type: 'pebble_squeeze', holding: false });
     };
+
+    const startPebbleSqueeze = (e) => {
+      e.preventDefault();
+      if (pebbleMinSquishTimer !== null) {
+        window.clearTimeout(pebbleMinSquishTimer);
+        pebbleMinSquishTimer = null;
+      }
+      if (pebbleReboundTimer !== null) {
+        window.clearTimeout(pebbleReboundTimer);
+        pebbleReboundTimer = null;
+      }
+      pebblePointerActive = true;
+      pebbleDownAt = performance.now();
+      this.dom.btnStressPebble.setPointerCapture?.(e.pointerId);
+      updatePebbleKneadCoords(e);
+
+      this.dom.btnStressPebble.classList.remove('rebounding');
+      this.dom.btnStressPebble.classList.add('squeezed');
+      this.dom.pebbleCastShadow?.classList.add('squeezed');
+      this.dom.pebbleDeskRipples?.classList.add('holding');
+      triggerOnceDeskRipple();
+
+      this._triggerPhonePebbleReaction(true);
+      this._publishSyncEvent({ type: 'pebble_squeeze', holding: true });
+    };
+
+    const movePebbleKnead = (e) => {
+      if (!pebblePointerActive) return;
+      updatePebbleKneadCoords(e);
+    };
+
+    const endPebbleSqueeze = () => {
+      if (!pebblePointerActive) return;
+      pebblePointerActive = false;
+      const elapsed = performance.now() - pebbleDownAt;
+      const minCompressMs = 185;
+      if (elapsed < minCompressMs) {
+        pebbleMinSquishTimer = window.setTimeout(finishPebbleRelease, minCompressMs - elapsed);
+      } else {
+        finishPebbleRelease();
+      }
+    };
+
     this.dom.btnStressPebble.addEventListener('pointerdown', startPebbleSqueeze);
+    this.dom.btnStressPebble.addEventListener('pointermove', movePebbleKnead);
     this.dom.btnStressPebble.addEventListener('pointerup', endPebbleSqueeze);
-    this.dom.btnStressPebble.addEventListener('pointerleave', endPebbleSqueeze);
     this.dom.btnStressPebble.addEventListener('pointercancel', endPebbleSqueeze);
 
     // Console ② Blank Wordless Buffer Card -> toggles phone full-screen Buffer Card overlay
@@ -1638,10 +1721,10 @@ class QuietHavenApp {
       if ('caches' in window) {
         const keys = await window.caches.keys();
         await Promise.all(
-          keys.filter((k) => k !== 'quiethaven-abyss-v8').map((k) => window.caches.delete(k))
+          keys.filter((k) => k !== 'quiethaven-abyss-v9').map((k) => window.caches.delete(k))
         );
       }
-      const reg = await navigator.serviceWorker.register('./sw.js?v=8', { updateViaCache: 'none' });
+      const reg = await navigator.serviceWorker.register('./sw.js?v=9', { updateViaCache: 'none' });
       reg.update().catch(() => {});
       this.dom.swStatusValue.textContent = reg.active ? '離線快取已就緒（飛航可用）' : '已註冊離線快取';
     } catch {

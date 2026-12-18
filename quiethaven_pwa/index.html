@@ -15,18 +15,18 @@
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="icon" type="image/png" href="./favicon.png" />
   <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
-  <link rel="stylesheet" href="./styles.css?v=8" />
+  <link rel="stylesheet" href="./styles.css?v=9" />
 </head>
 <body>
   <div id="appShell" class="app-shell console-mode">
     <!-- ====================================================================
          COMPUTER CONSOLE VIEW: Direct Interactive Figure 4 Sketch Prototype
-         with Real 3D Flippable Hand-Drawn Square Walnut Cube
+         with Real 3D Square Walnut Cube & Animated Soft-Silicone Pebble
          ==================================================================== -->
     <main id="deskConsole" class="desk-console" aria-label="物理伴行三件組工業設計手繪原型控制台">
       <div class="sketch-prototype-stage">
         <img
-          src="./prototype-sketch-noblock.jpg?v=8"
+          src="./prototype-sketch-stage.jpg?v=9"
           alt="物理伴行三件組工業設計手繪稿"
           class="prototype-sketch-img"
           width="1240"
@@ -91,6 +91,34 @@
           </div>
         </div>
 
+        <!-- ② Animated Soft-Silicone Stress Pebble (Squish, Thumb-Dimple Kneading, Jelly Rebound & 4s/4s Breath Ripples) -->
+        <div class="pebble-stage-anchor" aria-hidden="false">
+          <div class="pebble-cast-shadow" id="pebbleCastShadow" aria-hidden="true"></div>
+          <div class="pebble-ripples" id="pebbleDeskRipples" aria-hidden="true">
+            <span class="pebble-wave wave-1"></span>
+            <span class="pebble-wave wave-2"></span>
+            <span class="pebble-wave wave-3"></span>
+          </div>
+          <button
+            type="button"
+            id="btnStressPebble"
+            class="pebble-body-btn"
+            title="② 隨身矽膠減壓石：點擊體驗軟矽膠按壓回彈，或按住揉捏進行 4s/4s 慢呼吸觸覺定錨"
+            aria-label="按住或揉捏隨身矽膠減壓石"
+          >
+            <span class="pebble-jelly-inner" id="pebbleJellyInner">
+              <img
+                src="./pebble-stone.png?v=9"
+                alt="隨身矽膠減壓石"
+                class="pebble-stone-img"
+                draggable="false"
+              />
+              <span id="pebbleThumbDimple" class="pebble-thumb-dimple" aria-hidden="true"></span>
+              <span class="pebble-sheen-shift" aria-hidden="true"></span>
+            </span>
+          </button>
+        </div>
+
         <!-- Precision SVG Interactive Overlay Mapped Directly Onto Figure 4 Artwork -->
         <svg
           id="sketchOverlaySvg"
@@ -134,26 +162,7 @@
             <title>① 翻轉實木方塊（太陽 → 雙環 → 弦月）</title>
           </rect>
 
-          <!-- ② Silicone Stress Pebble + Blank Wordless Buffer Card -->
-          <g
-            id="btnStressPebble"
-            class="sketch-pebble"
-            role="button"
-            tabindex="0"
-            aria-label="按住捏握矽膠減壓石"
-          >
-            <polygon
-              class="pebble-aura-poly"
-              points="498,438 546,374 626,341 709,342 745,379 719,442 642,498 552,513 502,484"
-            />
-            <polygon
-              class="pebble-hit-poly"
-              points="498,438 546,374 626,341 709,342 745,379 719,442 642,498 552,513 502,484"
-            >
-              <title>② 矽膠減壓石：按住同步無聲觸覺安撫波紋至手機</title>
-            </polygon>
-          </g>
-
+          <!-- ② Blank Wordless Buffer Card -->
           <polygon
             id="btnConsoleBufferCard"
             class="sketch-blank-card"
@@ -503,6 +512,6 @@
     </section>
   </div>
 
-  <script type="module" src="./app.js?v=8"></script>
+  <script type="module" src="./app.js?v=9"></script>
 </body>
 </html>
