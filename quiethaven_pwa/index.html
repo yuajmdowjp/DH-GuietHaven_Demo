@@ -15,18 +15,18 @@
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="icon" type="image/png" href="./favicon.png" />
   <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
-  <link rel="stylesheet" href="./styles.css?v=10" />
+  <link rel="stylesheet" href="./styles.css?v=11" />
 </head>
 <body>
   <div id="appShell" class="app-shell console-mode">
     <!-- ====================================================================
          COMPUTER CONSOLE VIEW: Direct Interactive Figure 4 Sketch Prototype
-         with Real 3D Square Walnut Cube & Animated Soft-Silicone Pebble
+         with Real 3D Square Walnut Cube, Soft-Silicone Pebble & Animated Cards
          ==================================================================== -->
     <main id="deskConsole" class="desk-console" aria-label="物理伴行三件組工業設計手繪原型控制台">
       <div class="sketch-prototype-stage">
         <img
-          src="./prototype-sketch-stage.jpg?v=9"
+          src="./prototype-sketch-stage2.jpg?v=11"
           alt="物理伴行三件組工業設計手繪稿"
           class="prototype-sketch-img"
           width="1240"
@@ -119,6 +119,53 @@
           </button>
         </div>
 
+        <!-- ② Animated Hand-Drawn Blank Wordless Buffer Card (Slides out along arrow when handed out) -->
+        <button
+          type="button"
+          id="btnConsoleBufferCard"
+          class="buffer-card-sprite-btn"
+          title="② 無字緩衝卡：點擊遞出（手機自動進入 10 分鐘無字倒數，再點一次收回）"
+          aria-label="遞出或收回無字緩衝卡"
+        >
+          <img
+            src="./buffer-card-sprite.png?v=11"
+            alt="無字緩衝卡"
+            class="buffer-card-sprite-img"
+            draggable="false"
+          />
+        </button>
+
+        <!-- ③ Animated Hand-Drawn Pastel Cards tucked inside the Oak Slotted Groove -->
+        <div id="consolePastelCards" class="oak-cards-pocket" aria-label="③ 橡木三槽視覺任務流程卡">
+          <button
+            type="button"
+            class="pastel-card card-blue active"
+            data-card-slot="0"
+            title="③ 卡片 1（現在進行）"
+            aria-label="流程卡 1：現在進行"
+          >
+            <img src="./pastel-card-0.png?v=11" alt="" draggable="false" />
+          </button>
+          <button
+            type="button"
+            class="pastel-card card-peach"
+            data-card-slot="1"
+            title="③ 卡片 2（下一步）"
+            aria-label="流程卡 2：下一步"
+          >
+            <img src="./pastel-card-1.png?v=11" alt="" draggable="false" />
+          </button>
+          <button
+            type="button"
+            class="pastel-card card-yellow"
+            data-card-slot="2"
+            title="③ 卡片 3（待確認）"
+            aria-label="流程卡 3：待確認"
+          >
+            <img src="./pastel-card-2.png?v=11" alt="" draggable="false" />
+          </button>
+        </div>
+
         <!-- Precision SVG Interactive Overlay Mapped Directly Onto Figure 4 Artwork -->
         <svg
           id="sketchOverlaySvg"
@@ -162,59 +209,14 @@
             <title>① 翻轉實木方塊（太陽 → 雙環 → 弦月）</title>
           </rect>
 
-          <!-- ② Blank Wordless Buffer Card -->
-          <polygon
-            id="btnConsoleBufferCard"
-            class="sketch-blank-card"
-            points="763,399 878,440 775,576 647,518"
-            role="button"
-            tabindex="0"
-            aria-label="遞出或收回無字緩衝卡"
-          >
-            <title>② 無字緩衝卡：點擊於手機彈出／收回全螢幕緩衝卡</title>
-          </polygon>
-
-          <!-- ③ Oak 3-Slot Stand with 3 Pastel Cards + Curved Advance Arrow -->
-          <g id="consolePastelCards">
-            <polygon
-              class="pastel-card card-blue active"
-              data-card-slot="0"
-              points="849,112 946,147 904,329 810,286"
-              role="button"
-              tabindex="0"
-              aria-label="流程卡 1：現在進行"
-            >
-              <title>③ 卡片 1（現在進行）</title>
-            </polygon>
-            <polygon
-              class="pastel-card card-peach"
-              data-card-slot="1"
-              points="947,148 1047,186 998,371 905,331"
-              role="button"
-              tabindex="0"
-              aria-label="流程卡 2：下一步"
-            >
-              <title>③ 卡片 2（下一步）</title>
-            </polygon>
-            <polygon
-              class="pastel-card card-yellow"
-              data-card-slot="2"
-              points="1044,179 1146,219 1096,409 999,373"
-              role="button"
-              tabindex="0"
-              aria-label="流程卡 3：待確認"
-            >
-              <title>③ 卡片 3（待確認）</title>
-            </polygon>
-          </g>
-
+          <!-- ③ Curved Advance Arrow above Oak Stand -->
           <rect
             id="btnConsoleAdvanceCard"
             class="sketch-arrow-hotspot"
-            x="988"
-            y="106"
-            width="70"
-            height="58"
+            x="982"
+            y="98"
+            width="76"
+            height="66"
             rx="14"
             role="button"
             tabindex="0"
@@ -231,6 +233,9 @@
          ==================================================================== -->
     <section id="phoneDemoShell" class="phone-shell" aria-label="QuietHaven × AbyssGaze 手機端使用者介面">
       <div id="phoneViewport" class="phone-viewport">
+        <!-- iOS / No-Vibrate Peripheral Screen-Edge Breathing Luminance Cue -->
+        <div id="iosBreathEdgeGlow" class="ios-breath-edge-glow" aria-hidden="true"></div>
+
         <!-- DynamicIslandBanner Top Floating Pill -->
         <div class="phone-top-row">
           <div id="dynamicIslandPill" class="dynamic-island-pill">
@@ -467,8 +472,9 @@
             <div class="paper-card" id="teamPactPoster">
               <h4>3 分鐘團隊無聲協作默契公約（去標籤通用設計）</h4>
               <div class="kv-line"><span>☀ 太陽綠</span><span>開放交流時段，歡迎直接口頭討論</span></div>
-              <div class="kv-line"><span>◎ 雙環琥珀</span><span>心流專注中，可點「留話卡」靜音暫存不拍肩</span></div>
+              <div class="kv-line"><span>◎ 雙環琥珀</span><span>心流專注（45m 單元），掃立牌碼靜音留話不拍肩</span></div>
               <div class="kv-line"><span>🌙 弦月霧藍</span><span>暫離緩衝 10 分鐘（不追問原因・時間到即回）</span></div>
+              <div class="kv-line"><span>🚨 緊急破窗</span><span>遇系統中斷等急事，可於視線前方輕揮手示意</span></div>
               <div class="btn-row" style="margin-top:8px;">
                 <button id="btnPrintTeamPact" type="button" class="action-btn">列印公約海報</button>
               </div>
@@ -498,8 +504,16 @@
               目前正在專注處理手邊進度，非緊急事項請先留文字訊息，告一段落後立刻回覆 🟠
             </p>
 
+            <div class="qr-guest-box">
+              <div id="standQrSvgWrap" class="stand-qr-wrap" aria-label="同事手機掃碼免碰螢幕留話 QR Code"></div>
+              <div class="qr-guest-copy">
+                <div class="qr-guest-title">📱 同事用自己手機掃碼留話（免碰私人手機）</div>
+                <div id="standQrUrlText" class="qr-guest-url mono"></div>
+              </div>
+            </div>
+
             <div class="silent-drop-section">
-              <div class="silent-drop-label">👋 同事／同學免拍肩留話（靜音暫存，翻回 ☀ 太陽面才顯示）：</div>
+              <div class="silent-drop-label">或直接在此點選不打擾小紙條（靜音暫存，翻回 ☀ 太陽面才顯示）：</div>
               <div class="silent-quick-list">
                 <button type="button" class="silent-note-chip" data-quick-note="☕ 等你翻回太陽面找我聊一下">
                   ☕ 等你翻回太陽面找我聊一下
@@ -530,41 +544,100 @@
           </div>
         </div>
 
-        <!-- Upgrade 3 (FR-14): Pure Matte Wordless Business-Card Crescent Buffer Card with Live 10m Arc -->
+        <!-- Upgrade 3 (FR-14): Dual-Sided 3D Flip-able Matte Buffer Card (Front: Wordless / Back: External Polite Copy) -->
         <div id="bufferCardOverlay" class="buffer-card-overlay hidden" role="dialog" aria-modal="true" aria-label="無字圖示弦月緩衝卡">
-          <div class="buffer-card-frame">
-            <span class="buffer-card-inner-rim" aria-hidden="true"></span>
-            <svg class="buffer-card-svg" width="164" height="164" viewBox="0 0 152 152" aria-hidden="true">
-              <circle cx="76" cy="76" r="66" fill="none" stroke="rgba(47,111,143,0.16)" stroke-width="5.5" />
-              <circle
-                id="bufferCardArcCircle"
-                cx="76"
-                cy="76"
-                r="66"
-                fill="none"
-                stroke="#2F6F8F"
-                stroke-width="5.5"
-                stroke-dasharray="414.69"
-                stroke-dashoffset="0"
-                stroke-linecap="round"
-                transform="rotate(-90 76 76)"
-              />
-              <path d="M 88 43 A 30 30 0 1 0 107 91 A 24 24 0 1 1 88 43 Z" fill="#2F6F8F" />
-              <path
-                d="M 52 110 Q 64 105 76 110 T 100 110"
-                fill="none"
-                stroke="rgba(47,111,143,0.55)"
-                stroke-width="2.4"
-                stroke-linecap="round"
-              />
-            </svg>
-            <div class="buffer-time-label mono" id="bufferCardMinutesText">10:00</div>
+          <button id="btnCloseBufferOverlay" type="button" class="buffer-close-corner" aria-label="收起緩衝卡">✕</button>
+          <div id="bufferCardFlipWrap" class="buffer-card-flip-wrap" role="button" tabindex="0" aria-label="點擊卡片翻面查看對外說明">
+            <div id="bufferCardFlipInner" class="buffer-card-flip-inner">
+              <!-- FRONT: 100% Wordless Symbol + Live Depleting Sandglass Arc (Zero-Stigma for Internal Team) -->
+              <div class="buffer-card-frame buffer-face-front">
+                <span class="buffer-card-inner-rim" aria-hidden="true"></span>
+                <svg class="buffer-card-svg" width="164" height="164" viewBox="0 0 152 152" aria-hidden="true">
+                  <circle cx="76" cy="76" r="66" fill="none" stroke="rgba(47,111,143,0.16)" stroke-width="5.5" />
+                  <circle
+                    id="bufferCardArcCircle"
+                    cx="76"
+                    cy="76"
+                    r="66"
+                    fill="none"
+                    stroke="#2F6F8F"
+                    stroke-width="5.5"
+                    stroke-dasharray="414.69"
+                    stroke-dashoffset="0"
+                    stroke-linecap="round"
+                    transform="rotate(-90 76 76)"
+                  />
+                  <path d="M 88 43 A 30 30 0 1 0 107 91 A 24 24 0 1 1 88 43 Z" fill="#2F6F8F" />
+                  <path
+                    d="M 52 110 Q 64 105 76 110 T 100 110"
+                    fill="none"
+                    stroke="rgba(47,111,143,0.55)"
+                    stroke-width="2.4"
+                    stroke-linecap="round"
+                  />
+                </svg>
+                <div class="buffer-time-label mono" id="bufferCardMinutesText">10:00</div>
+                <span class="buffer-flip-corner-dot" title="點擊卡片翻至背面說明" aria-hidden="true">↻</span>
+              </div>
+
+              <!-- BACK: Minimalist Everyday Courtesy Note (For External Clients / Unfamiliar Visitors) -->
+              <div class="buffer-card-frame buffer-face-back">
+                <span class="buffer-card-inner-rim" aria-hidden="true"></span>
+                <div class="buffer-back-moon" aria-hidden="true">🌙</div>
+                <div class="buffer-back-heading">暫離座位片刻</div>
+                <p class="buffer-back-desc">
+                  預計約 <strong id="bufferBackTimerText" class="mono">10:00</strong> 後回來<br />
+                  稍後主動與您接續討論
+                </p>
+                <span class="buffer-flip-corner-dot" aria-hidden="true">↻</span>
+              </div>
+            </div>
           </div>
         </div>
       </div>
     </section>
+
+    <!-- ====================================================================
+         DEDICATED COLLEAGUE ZERO-TOUCH GUEST VIEW (?guest=1 via QR Scan)
+         Never exposes user's private task cards, camera, or local storage!
+         ==================================================================== -->
+    <section id="colleagueGuestShell" class="guest-shell" aria-label="同事免碰手機無聲協作留話板">
+      <div class="guest-card">
+        <div class="guest-brand">QuietHaven · 桌角無聲協作立牌</div>
+        <div id="guestLiveStateBadge" class="guest-state-badge state-focus">◎ 專注進行中・請留訊息</div>
+        <p id="guestLiveStateDesc" class="guest-state-desc">
+          對方目前正在專注處理進度。您可以在下方留一張不打擾小紙條（0 dB 靜音暫存，等對方翻回 ☀ 太陽面時才會溫柔顯示）。
+        </p>
+
+        <div class="guest-quick-group">
+          <div class="silent-drop-label">點選一鍵靜音投遞：</div>
+          <button type="button" class="silent-note-chip guest-quick-btn" data-guest-note="☕ 等你翻回太陽面找我聊一下">
+            ☕ 等你翻回太陽面找我聊一下
+          </button>
+          <button type="button" class="silent-note-chip guest-quick-btn" data-guest-note="📩 已傳訊息給你，不急著回">
+            📩 已傳訊息給你，不急著回
+          </button>
+          <button type="button" class="silent-note-chip guest-quick-btn" data-guest-note="📄 資料放桌角了，空閒再看即可">
+            📄 資料放桌角了，空閒再看即可
+          </button>
+        </div>
+
+        <div class="silent-custom-row" style="margin-top:12px;">
+          <input
+            id="guestCustomNoteInput"
+            type="text"
+            class="task-input"
+            maxlength="28"
+            placeholder="或輸入簡短留話（≤ 28 字）"
+          />
+          <button id="btnGuestSendCustom" type="button" class="action-btn accent">靜音投遞</button>
+        </div>
+
+        <div id="guestSentFeedback" class="guest-sent-feedback hidden" role="status"></div>
+      </div>
+    </section>
   </div>
 
-  <script type="module" src="./app.js?v=10"></script>
+  <script type="module" src="./app.js?v=11"></script>
 </body>
 </html>

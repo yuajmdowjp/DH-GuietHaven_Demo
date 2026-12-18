@@ -70,6 +70,7 @@ class LocalDemoSyncHub:
             "phone_tab": "companion",
             "active_slot": 0,
             "task_cards": None,
+            "held_notes": [],
         }
 
     def subscribe(self) -> tuple[queue.Queue[dict[str, Any]], dict[str, Any]]:
@@ -107,6 +108,17 @@ class LocalDemoSyncHub:
             ):
                 if key in payload:
                     self._snapshot[key] = payload[key]
+
+            evt_type = payload.get("type")
+            if evt_type == "colleague_note":
+                note = str(payload.get("note_text") or "").strip()[:28]
+                if note:
+                    notes = list(self._snapshot.get("held_notes") or [])
+                    notes.append(note)
+                    self._snapshot["held_notes"] = notes[-5:]
+            elif evt_type in ("clear_colleague_notes", "wipe_local_data"):
+                self._snapshot["held_notes"] = []
+
             self._snapshot["seq"] = seq
 
             dead: list[queue.Queue[dict[str, Any]]] = []
@@ -161,7 +173,15 @@ class QuietHavenHandler(SimpleHTTPRequestHandler):
             self._handle_sse_stream()
             return
         if clean_path == "/api/demo-sync/health":
-            self._send_json(200, {"ok": True, "clients": self.sync_hub.client_count()})
+            self._send_json(
+                200,
+                {
+                    "ok": True,
+                    "clients": self.sync_hub.client_count(),
+                    "lan_ip": get_lan_ip(),
+                    "port": self.server.server_port,
+                },
+            )
             return
         super().do_GET()
 
@@ -211,7 +231,15 @@ class QuietHavenHandler(SimpleHTTPRequestHandler):
         super().end_headers()
 
         try:
-            init_payload = json.dumps({"type": "snapshot", **snapshot}, ensure_ascii=False)
+            init_payload = json.dumps(
+                {
+                    "type": "snapshot",
+                    "lan_ip": get_lan_ip(),
+                    "port": self.server.server_port,
+                    **snapshot,
+                },
+                ensure_ascii=False,
+            )
             self.wfile.write(f"data: {init_payload}\n\n".encode("utf-8"))
             self.wfile.flush()
 

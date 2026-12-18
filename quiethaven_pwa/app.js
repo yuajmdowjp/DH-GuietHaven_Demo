@@ -14,12 +14,14 @@ import {
   STATES,
   STATE_META,
   buildNdefUri,
+  createDefaultTaskCards,
   evaluateBreathCycle,
   formatCountdownMMSS,
   parseNfcPayloadToState,
   sanitizeTaskCards,
 } from './fsm.js';
 import { AbyssEyeRenderer } from './eye.js';
+import { renderQrSvgMarkup } from './qr.js';
 import {
   clearAllLocalData,
   inspectRawLocalStorage,
@@ -109,6 +111,9 @@ class QuietHavenApp {
     this.pebbleLastPhase = null;
     this.pebbleLastInhaleSec = -1;
     this.heldColleagueNotes = [];
+    this.currentPresetIdx = 0;
+    this.serverLanOrigin = null;
+    this.oakRiffleTimer = null;
     this.wakeLock = null;
     this.nfcReader = null;
     this.clientId = `qh_${Math.random().toString(36).slice(2, 10)}`;
@@ -140,6 +145,7 @@ class QuietHavenApp {
     this.dom = {
       appShell: $('appShell'),
       phoneViewport: $('phoneViewport'),
+      iosBreathEdgeGlow: $('iosBreathEdgeGlow'),
       abyssEyeSvg: $('abyssEyeSvg'),
       eyeInteractZone: $('eyeInteractZone'),
       pebbleRippleRing: $('pebbleRippleRing'),
@@ -164,10 +170,14 @@ class QuietHavenApp {
       btnOpenBufferCard: $('btnOpenBufferCard'),
       btnOpenPactShortcut: $('btnOpenPactShortcut'),
       bufferCardOverlay: $('bufferCardOverlay'),
+      btnCloseBufferOverlay: $('btnCloseBufferOverlay'),
+      bufferCardFlipWrap: $('bufferCardFlipWrap'),
+      bufferCardFlipInner: $('bufferCardFlipInner'),
       bufferCardArcCircle: $('bufferCardArcCircle'),
       bufferCardMinutesText: $('bufferCardMinutesText'),
+      bufferBackTimerText: $('bufferBackTimerText'),
 
-      // Upgrade 1: 3m Hallway Beacon, Colleague Silent Note Drop & Welcome-Back Digest
+      // Upgrade 1: 3m Hallway Beacon, Colleague Silent Note Drop, Offline QR & Welcome-Back Digest
       hallwayBeaconBar: $('hallwayBeaconBar'),
       hallwayBeaconGlyph: $('hallwayBeaconGlyph'),
       hallwayBeaconTitle: $('hallwayBeaconTitle'),
@@ -180,11 +190,22 @@ class QuietHavenApp {
       asyncCardOverlay: $('asyncCardOverlay'),
       asyncCardBadge: $('asyncCardBadge'),
       asyncCardMessage: $('asyncCardMessage'),
+      standQrSvgWrap: $('standQrSvgWrap'),
+      standQrUrlText: $('standQrUrlText'),
       silentNoteChips: Array.from(document.querySelectorAll('[data-quick-note]')),
       customColleagueNoteInput: $('customColleagueNoteInput'),
       btnSendCustomNote: $('btnSendCustomNote'),
       btnModalCopyAsync: $('btnModalCopyAsync'),
       btnCloseAsyncCard: $('btnCloseAsyncCard'),
+
+      // Dedicated Colleague Zero-Touch Guest View (?guest=1)
+      colleagueGuestShell: $('colleagueGuestShell'),
+      guestLiveStateBadge: $('guestLiveStateBadge'),
+      guestLiveStateDesc: $('guestLiveStateDesc'),
+      guestQuickBtns: Array.from(document.querySelectorAll('[data-guest-note]')),
+      guestCustomNoteInput: $('guestCustomNoteInput'),
+      btnGuestSendCustom: $('btnGuestSendCustom'),
+      guestSentFeedback: $('guestSentFeedback'),
 
       // Upgrade 4: Main Screen Single-Step Pastel Anchor & Breakdown Presets
       companionAnchorCard: $('companionAnchorCard'),
@@ -276,6 +297,7 @@ class QuietHavenApp {
     this._syncPreferencesInputs();
     this._renderDurationDial();
     this._renderNfcUris();
+    this._renderStandGuestQr();
     this._renderTaskCards();
     this._renderStorageInspector();
     this._applyStateVisuals(this.fsm.state, { resetBreathTimer: true });
@@ -286,6 +308,14 @@ class QuietHavenApp {
 
   _determineInitialLayoutMode() {
     const params = new URLSearchParams(window.location.search);
+    const isGuest = params.get('guest') === '1';
+    if (isGuest) {
+      this.dom.appShell.classList.remove('console-mode');
+      this.dom.appShell.classList.add('guest-mode');
+      return;
+    }
+    this.dom.appShell.classList.remove('guest-mode');
+
     const forceConsole = params.get('console') === '1';
     const forceOled = params.get('oled') === '1';
     const forcePhone = params.get('phone') === '1' || forceOled;
@@ -370,6 +400,31 @@ class QuietHavenApp {
       this._clearHeldColleagueNotes({ broadcast: true });
     });
 
+    // Dedicated Colleague Guest View (?guest=1) handlers
+    const sendFromGuestPage = (rawText) => {
+      const clean = Array.from(String(rawText || '').trim())
+        .slice(0, 28)
+        .join('');
+      if (!clean) return;
+      this._enqueueColleagueNote(clean, { broadcast: true, fromRemote: true });
+      if (this.dom.guestSentFeedback) {
+        this.dom.guestSentFeedback.textContent =
+          this.fsm.state === STATES.OPEN
+            ? `✓ 已送達對方桌面：「${clean}」`
+            : `✓ 已 0 dB 靜音收進暫存匣（「${clean}」），絕不響鈴打斷對方，等翻回 ☀ 太陽面時即會顯示！`;
+        this.dom.guestSentFeedback.classList.remove('hidden');
+      }
+    };
+    this.dom.guestQuickBtns.forEach((btn) => {
+      btn.addEventListener('click', () => sendFromGuestPage(btn.dataset.guestNote));
+    });
+    this.dom.btnGuestSendCustom.addEventListener('click', () => {
+      const val = this.dom.guestCustomNoteInput.value.trim();
+      if (!val) return;
+      this.dom.guestCustomNoteInput.value = '';
+      sendFromGuestPage(`💬 ${val}`);
+    });
+
     // Upgrade 4: Main-Screen Single-Step Anchor Card & Fuzzy Instruction Breakdown Presets
     this.dom.btnAnchorSwitchTab.addEventListener('click', () => {
       this._switchPhoneTab('privacy');
@@ -399,10 +454,19 @@ class QuietHavenApp {
       });
     });
 
-    // Buffer Card Overlay (FR-14)
+    // Dual-Sided Buffer Card Overlay (FR-14): tap card to flip front/back, tap backdrop or X to close
     this.dom.btnOpenBufferCard.addEventListener('click', () => {
       this._setBufferCardOpen(true, { broadcast: true });
       this._triggerHaptic([20]);
+    });
+    this.dom.bufferCardFlipWrap.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.dom.bufferCardFlipInner.classList.toggle('flipped');
+      this._triggerHaptic([12]);
+    });
+    this.dom.btnCloseBufferOverlay.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this._setBufferCardOpen(false, { broadcast: true });
     });
     this.dom.bufferCardOverlay.addEventListener('click', () => {
       this._setBufferCardOpen(false, { broadcast: true });
@@ -1061,13 +1125,20 @@ class QuietHavenApp {
       this.fsm.state === STATES.RECHARGE ? Math.max(0, this.countdownRemainingSec) : totalSec;
     const fraction = Math.max(0, Math.min(1, remSec / totalSec));
     const offset = CIRCUMFERENCE * (1 - fraction);
+    const formatted = formatCountdownMMSS(remSec);
     this.dom.bufferCardArcCircle?.setAttribute('stroke-dashoffset', offset.toFixed(2));
-    this.dom.bufferCardMinutesText.textContent = formatCountdownMMSS(remSec);
+    this.dom.bufferCardMinutesText.textContent = formatted;
+    if (this.dom.bufferBackTimerText) {
+      this.dom.bufferBackTimerText.textContent = formatted;
+    }
   }
 
   _setBufferCardOpen(isOpen, { broadcast = false } = {}) {
     if (isOpen && this.fsm.state !== STATES.RECHARGE) {
       this.applyStateTransition(STATES.RECHARGE, { source: 'manual', broadcast });
+    }
+    if (!isOpen) {
+      this.dom.bufferCardFlipInner?.classList.remove('flipped');
     }
     this._updateBufferCardArc();
     this.dom.bufferCardOverlay.classList.toggle('hidden', !isOpen);
@@ -1081,26 +1152,59 @@ class QuietHavenApp {
     }
   }
 
+  _triggerOakSlotRiffle() {
+    const pocket = this.dom.consolePastelCards;
+    if (!pocket) return;
+    pocket.classList.remove('riffle-pop');
+    void pocket.offsetWidth;
+    pocket.classList.add('riffle-pop');
+    if (this.oakRiffleTimer !== null) window.clearTimeout(this.oakRiffleTimer);
+    this.oakRiffleTimer = window.setTimeout(() => {
+      pocket.classList.remove('riffle-pop');
+    }, 620);
+  }
+
   _advanceTaskFlow({ broadcast = false } = {}) {
-    const next = [
-      { slot_index: 0, icon: this.taskCards[1].icon, label_short: this.taskCards[1].label_short },
-      { slot_index: 1, icon: this.taskCards[2].icon, label_short: this.taskCards[2].label_short },
-      { slot_index: 2, icon: 'node', label_short: '' },
-    ];
+    this._triggerOakSlotRiffle();
+    const hasRemainingSteps =
+      Boolean(this.taskCards[1]?.label_short?.trim()) ||
+      Boolean(this.taskCards[2]?.label_short?.trim());
+
+    let toastMsg = '';
+    if (hasRemainingSteps) {
+      const next = [
+        { slot_index: 0, icon: this.taskCards[1].icon, label_short: this.taskCards[1].label_short },
+        { slot_index: 1, icon: this.taskCards[2].icon, label_short: this.taskCards[2].label_short },
+        { slot_index: 2, icon: 'node', label_short: '' },
+      ];
+      this.taskCards = saveTaskCards(next);
+      const firstLabel = this.taskCards[0].label_short || SLOT_TITLES[0];
+      toastMsg = `已推進至「現在進行：${firstLabel}」`;
+      this._showCalmInteraction(`🪵 現在進行：「${firstLabel}」`);
+    } else {
+      // All 3 steps completed! Celebrate & cycle cleanly to next preset so cards NEVER stay blank on stage!
+      const presetKeys = Object.keys(FUZZY_TASK_PRESETS);
+      this.currentPresetIdx = (this.currentPresetIdx + 1) % presetKeys.length;
+      const nextPreset = FUZZY_TASK_PRESETS[presetKeys[this.currentPresetIdx]];
+      this.taskCards = saveTaskCards(nextPreset ? nextPreset.cards : createDefaultTaskCards());
+      if (nextPreset && this.dom.presetQuotePreview) {
+        this.dom.presetQuotePreview.textContent = nextPreset.quote;
+      }
+      toastMsg = `✨ 3 步已全數完成！已載入下一組錨點：「${this.taskCards[0].label_short}」`;
+      this._showCalmInteraction('✨ 太棒了！3 步全數完成 · 已換上下一組單步卡');
+    }
+
     this.activeCardSlot = 0;
-    this.taskCards = saveTaskCards(next);
     this._renderTaskCards();
     this._renderStorageInspector();
-    const firstLabel = this.taskCards[0].label_short || SLOT_TITLES[0];
     this.eyeRenderer.triggerGentleSquish();
-    this._showCalmInteraction(`🪵 現在進行：「${firstLabel}」`);
-    this._showToast(`已將「下一步」推進為「現在進行：${firstLabel}」`);
+    this._showToast(toastMsg);
     if (broadcast) {
       this._publishSyncEvent({
         type: 'task_cards',
         task_cards: this.taskCards,
         active_slot: 0,
-        highlight_toast: `🪵 流程卡已推進：「${firstLabel}」`,
+        highlight_toast: toastMsg,
       });
     }
   }
@@ -1120,6 +1224,7 @@ class QuietHavenApp {
       this.pebbleLastPhase = null;
       this.pebbleLastInhaleSec = -1;
       this.dom.pebbleRippleRing.classList.add('active');
+      this.dom.iosBreathEdgeGlow?.classList.add('active');
       this.eyeRenderer.setPetting(true);
       if (this.calmMsgTimerId !== null) {
         window.clearTimeout(this.calmMsgTimerId);
@@ -1169,6 +1274,7 @@ class QuietHavenApp {
       }
       this.pebbleReleaseTimerId = window.setTimeout(() => {
         this.dom.pebbleRippleRing.classList.remove('active');
+        this.dom.iosBreathEdgeGlow?.classList.remove('active');
         this.eyeRenderer.setPetting(false);
         this._updateMoodTagLabel();
       }, 700);
@@ -1291,14 +1397,25 @@ class QuietHavenApp {
     this.dom.hallwayBeaconBar.classList.remove('state-open', 'state-focus', 'state-recharge');
     this.dom.hallwayBeaconBar.classList.add(`state-${meta.modeParam}`);
     this.dom.hallwayBeaconGlyph.textContent = STATE_GLYPHS[stateId];
-    this.dom.hallwayBeaconTitle.textContent =
+    const beaconHeadline =
       stateId === STATES.OPEN
         ? '開放交流・歡迎討論'
         : stateId === STATES.FOCUS
         ? '專注進行中・請留訊息'
         : `暫離片刻・約 ${this.prefs.recharge_minutes}m 後回`;
+    this.dom.hallwayBeaconTitle.textContent = beaconHeadline;
     this.dom.asyncCardBadge.textContent = `${STATE_GLYPHS[stateId]} ${meta.title}`;
     this.dom.asyncCardMessage.textContent = meta.asyncReplyTemplate;
+
+    if (this.dom.guestLiveStateBadge && this.dom.guestLiveStateDesc) {
+      this.dom.guestLiveStateBadge.classList.remove('state-open', 'state-focus', 'state-recharge');
+      this.dom.guestLiveStateBadge.classList.add(`state-${meta.modeParam}`);
+      this.dom.guestLiveStateBadge.textContent = `${STATE_GLYPHS[stateId]} ${beaconHeadline}`;
+      this.dom.guestLiveStateDesc.textContent =
+        stateId === STATES.OPEN
+          ? '對方目前在座位且處於開放交流時段，歡迎直接過去口頭討論，或留一張小紙條！'
+          : `${meta.asyncReplyTemplate} ── 您可在下方投遞 0 dB 靜音小紙條，等對方翻回 ☀ 太陽面時才會顯示。`;
+    }
 
     if (stateId === STATES.OPEN && this.heldColleagueNotes.length > 0) {
       this.eyeRenderer.triggerGentleSquish();
@@ -1600,12 +1717,25 @@ class QuietHavenApp {
       if (card) {
         const label = card.label_short || SLOT_TITLES[slotIdx];
         const text = `③ ${SLOT_TITLES[slotIdx]}：${label}`;
+        btn.title = text;
         const titleEl = btn.querySelector('title');
         if (titleEl) {
           titleEl.textContent = text;
         }
       }
     });
+  }
+
+  _renderStandGuestQr() {
+    if (!this.dom.standQrSvgWrap || !this.dom.standQrUrlText) return;
+    const baseOrigin = this.serverLanOrigin || window.location.origin;
+    const guestUrl = `${baseOrigin}${window.location.pathname}?guest=1`;
+    this.dom.standQrUrlText.textContent = guestUrl;
+    try {
+      this.dom.standQrSvgWrap.innerHTML = renderQrSvgMarkup(guestUrl);
+    } catch {
+      this.dom.standQrSvgWrap.textContent = 'QR';
+    }
   }
 
   _syncPreferencesInputs() {
@@ -1692,8 +1822,16 @@ class QuietHavenApp {
 
     if (evt.type === 'snapshot') {
       this.dom.consoleSyncDot?.classList.remove('offline');
+      if (evt.lan_ip && evt.port) {
+        this.serverLanOrigin = `http://${evt.lan_ip}:${evt.port}`;
+        this._renderStandGuestQr();
+      }
       if (typeof evt.clients === 'number') {
         this.dom.lanSyncStatusValue.textContent = `已連線（同網段 ${evt.clients} 台裝置同步中）`;
+      }
+      if (Array.isArray(evt.held_notes)) {
+        this.heldColleagueNotes = evt.held_notes.slice(-5);
+        this._renderHeldMessagesState();
       }
       if (!evt.seq || evt.seq === 0) return;
       if (evt.state && evt.state !== this.fsm.state && !parseNfcPayloadToState(window.location.search)) {
@@ -1862,10 +2000,10 @@ class QuietHavenApp {
       if ('caches' in window) {
         const keys = await window.caches.keys();
         await Promise.all(
-          keys.filter((k) => k !== 'quiethaven-abyss-v10').map((k) => window.caches.delete(k))
+          keys.filter((k) => k !== 'quiethaven-abyss-v11').map((k) => window.caches.delete(k))
         );
       }
-      const reg = await navigator.serviceWorker.register('./sw.js?v=10', { updateViaCache: 'none' });
+      const reg = await navigator.serviceWorker.register('./sw.js?v=11', { updateViaCache: 'none' });
       reg.update().catch(() => {});
       this.dom.swStatusValue.textContent = reg.active ? '離線快取已就緒（飛航可用）' : '已註冊離線快取';
     } catch {

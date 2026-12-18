@@ -4,7 +4,7 @@
  * functionality in Airplane Mode (FR-12, NFR-07, TC-04) with 0 external requests.
  */
 
-const CACHE_NAME = 'quiethaven-abyss-v10';
+const CACHE_NAME = 'quiethaven-abyss-v11';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -12,9 +12,14 @@ const CORE_ASSETS = [
   './fsm.js',
   './storage.js',
   './eye.js',
+  './qr.js',
   './app.js',
-  './prototype-sketch-stage.jpg',
+  './prototype-sketch-stage2.jpg',
   './pebble-stone.png',
+  './buffer-card-sprite.png',
+  './pastel-card-0.png',
+  './pastel-card-1.png',
+  './pastel-card-2.png',
   './cube-face-open.jpg',
   './cube-face-focus.jpg',
   './cube-face-recharge.jpg',

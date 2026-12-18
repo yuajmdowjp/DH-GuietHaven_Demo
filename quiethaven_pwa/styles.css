@@ -83,8 +83,33 @@ select {
   height: 100%;
 }
 
-.app-shell.console-mode .phone-shell {
+.app-shell.console-mode .phone-shell,
+.app-shell.console-mode .guest-shell {
   display: none !important;
+}
+
+.guest-shell {
+  display: none;
+}
+
+.app-shell.guest-mode {
+  background: #f5f0e5;
+  min-height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+}
+
+.app-shell.guest-mode .desk-console,
+.app-shell.guest-mode .phone-shell {
+  display: none !important;
+}
+
+.app-shell.guest-mode .guest-shell {
+  display: flex;
+  width: 100%;
+  justify-content: center;
 }
 
 /* ==========================================================================
@@ -595,71 +620,116 @@ select {
   opacity: 1;
 }
 
-.sketch-blank-card {
-  fill: rgba(255, 255, 255, 0.001);
-  stroke: transparent;
-  stroke-width: 4;
-  stroke-linejoin: round;
-  pointer-events: all;
+/* ② Animated Hand-Drawn Blank Wordless Buffer Card Sprite */
+.buffer-card-sprite-btn {
+  position: absolute;
+  left: 51.613%;
+  top: 58.683%;
+  width: 20%;
+  height: 29.042%;
+  padding: 0;
+  margin: 0;
+  border: none;
+  background: transparent;
+  z-index: 3;
   cursor: pointer;
   outline: none;
-  transition: fill 0.22s ease, stroke 0.22s ease, filter 0.22s ease;
+  clip-path: polygon(50% 2%, 98% 26%, 55% 98%, 2% 65%);
+  transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1), filter 0.32s ease;
 }
 
-.sketch-blank-card:hover {
-  fill: rgba(47, 111, 143, 0.1);
-  stroke: rgba(47, 111, 143, 0.45);
+.buffer-card-sprite-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
 }
 
-.sketch-blank-card.active {
-  fill: rgba(96, 165, 250, 0.22);
-  stroke: #2f6f8f;
-  stroke-width: 5;
-  filter: url(#sketchSoftGlow);
+.buffer-card-sprite-btn:hover {
+  transform: translate(5px, -4px) rotate(-1.5deg) scale(1.02);
+  filter: drop-shadow(4px 8px 10px rgba(47, 68, 84, 0.2));
 }
 
-/* ③ Oak Stand 3 Pastel Cards */
+.buffer-card-sprite-btn.active {
+  transform: translate(15px, 11px) rotate(-3.2deg) scale(1.045);
+  filter:
+    drop-shadow(0 0 10px rgba(96, 165, 250, 0.55))
+    drop-shadow(8px 14px 16px rgba(36, 54, 68, 0.26));
+}
+
+/* ③ Animated Oak Stand 3 Pastel Cards Pocket (Clipped right along wooden slot groove) */
+.oak-cards-pocket {
+  position: absolute;
+  left: 64.516%;
+  top: 11.377%;
+  width: 29.032%;
+  height: 56.886%;
+  z-index: 3;
+  pointer-events: none;
+  clip-path: polygon(0% 0%, 100% 0%, 100% 98.5%, 0% 53.76%);
+}
+
 .pastel-card {
-  fill: rgba(255, 255, 255, 0.001);
-  stroke: transparent;
-  stroke-width: 4;
-  stroke-linejoin: round;
-  pointer-events: all;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  margin: 0;
+  border: none;
+  background: transparent;
   cursor: pointer;
   outline: none;
-  transition: fill 0.2s ease, stroke 0.2s ease, filter 0.2s ease;
+  pointer-events: auto;
+  transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1), filter 0.28s ease;
 }
 
-.pastel-card.card-blue:hover {
-  fill: rgba(96, 165, 250, 0.14);
-  stroke: rgba(59, 130, 246, 0.55);
-}
-.pastel-card.card-peach:hover {
-  fill: rgba(251, 146, 60, 0.14);
-  stroke: rgba(234, 88, 12, 0.55);
-}
-.pastel-card.card-yellow:hover {
-  fill: rgba(250, 204, 21, 0.16);
-  stroke: rgba(202, 138, 4, 0.55);
+.pastel-card img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
 }
 
-.pastel-card.card-blue.active {
-  fill: rgba(96, 165, 250, 0.18);
-  stroke: #2f6f8f;
-  stroke-width: 5;
-  filter: url(#sketchSoftGlow);
+.pastel-card.card-blue {
+  z-index: 3;
+  clip-path: polygon(11% 8%, 41.5% 19%, 30.2% 68%, 2% 55%);
 }
-.pastel-card.card-peach.active {
-  fill: rgba(251, 146, 60, 0.18);
-  stroke: #c47439;
-  stroke-width: 5;
-  filter: url(#sketchSoftGlow);
+.pastel-card.card-peach {
+  z-index: 2;
+  clip-path: polygon(40% 19%, 69.5% 29%, 56.2% 79%, 28.5% 67%);
 }
-.pastel-card.card-yellow.active {
-  fill: rgba(250, 204, 21, 0.2);
-  stroke: #b47b22;
-  stroke-width: 5;
-  filter: url(#sketchSoftGlow);
+.pastel-card.card-yellow {
+  z-index: 1;
+  clip-path: polygon(68% 28%, 97.5% 39%, 83.5% 91%, 54.5% 79%);
+}
+
+.pastel-card:hover {
+  transform: translate(2.5px, -9px);
+  filter: brightness(1.03) drop-shadow(0 6px 10px rgba(68, 52, 38, 0.18));
+}
+
+.pastel-card.active {
+  transform: translate(4px, -17px);
+  filter: brightness(1.04) drop-shadow(0 10px 14px rgba(68, 52, 38, 0.24));
+}
+
+.oak-cards-pocket.riffle-pop .card-blue {
+  animation: oakSlotRiffle 0.44s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.oak-cards-pocket.riffle-pop .card-peach {
+  animation: oakSlotRiffle 0.44s 0.07s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.oak-cards-pocket.riffle-pop .card-yellow {
+  animation: oakSlotRiffle 0.44s 0.14s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes oakSlotRiffle {
+  0% { transform: translate(0, 0); }
+  45% { transform: translate(5px, -21px); }
+  100% { transform: translate(0, 0); }
 }
 
 /* ==========================================================================
@@ -678,6 +748,32 @@ select {
   overflow: hidden;
   user-select: none;
   transition: background-color 0.28s ease, color 0.28s ease;
+}
+
+/* iOS / No-Vibrate Peripheral Screen-Edge Breathing Luminance Cue */
+.ios-breath-edge-glow {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 25;
+  opacity: 0;
+  box-shadow: inset 0 0 38px 12px rgba(94, 130, 109, 0.52);
+  transition: opacity 0.3s ease;
+}
+
+.ios-breath-edge-glow.active {
+  animation: iosEdgeBreath44 8s ease-in-out infinite;
+}
+
+@keyframes iosEdgeBreath44 {
+  0%, 100% {
+    opacity: 0.12;
+    box-shadow: inset 0 0 22px 4px rgba(94, 130, 109, 0.3);
+  }
+  50% {
+    opacity: 0.92;
+    box-shadow: inset 0 0 48px 16px rgba(94, 130, 109, 0.62);
+  }
 }
 
 .phone-viewport.oled-blackout {
@@ -1724,7 +1820,48 @@ select {
   justify-content: center;
 }
 
-/* Upgrade 3: Pure Matte Wordless Business-Card Buffer Card */
+.qr-guest-box {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: #ffffff;
+  border: 1px solid var(--paper-border);
+  border-radius: 14px;
+  padding: 8px 10px;
+  margin-bottom: 10px;
+  text-align: left;
+}
+
+.phone-viewport.oled-blackout .qr-guest-box {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.15);
+}
+
+.stand-qr-wrap svg {
+  display: block;
+  width: 78px;
+  height: 78px;
+  border-radius: 8px;
+}
+
+.qr-guest-copy {
+  flex: 1;
+  min-width: 0;
+}
+
+.qr-guest-title {
+  font-size: 0.72rem;
+  font-weight: 900;
+  margin-bottom: 3px;
+}
+
+.qr-guest-url {
+  font-size: 0.62rem;
+  color: var(--ink-secondary);
+  word-break: break-all;
+}
+
+/* Upgrade 3: Dual-Sided 3D Flip-able Matte Buffer Card */
 .buffer-card-overlay {
   position: absolute;
   inset: 0;
@@ -1743,11 +1880,51 @@ select {
   background: #05070b;
 }
 
-.buffer-card-frame {
-  position: relative;
+.buffer-close-corner {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 1px solid rgba(47, 111, 143, 0.28);
+  background: rgba(255, 255, 255, 0.55);
+  color: #2f6f8f;
+  font-size: 0.82rem;
+  cursor: pointer;
+  z-index: 3;
+}
+
+.phone-viewport.oled-blackout .buffer-close-corner {
+  background: rgba(255, 255, 255, 0.08);
+  color: #93c5fd;
+}
+
+.buffer-card-flip-wrap {
   width: 100%;
   max-width: 272px;
   aspect-ratio: 54 / 85;
+  perspective: 960px;
+  outline: none;
+}
+
+.buffer-card-flip-inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 0.56s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.buffer-card-flip-inner.flipped {
+  transform: rotateY(180deg);
+}
+
+.buffer-card-frame {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
   border-radius: 22px;
   border: 1.8px solid rgba(47, 111, 143, 0.28);
   background: linear-gradient(155deg, #f6f2ea 0%, #e7e1d4 100%);
@@ -1758,7 +1935,15 @@ select {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 22px;
+  gap: 18px;
+  padding: 22px;
+  text-align: center;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.buffer-face-back {
+  transform: rotateY(180deg);
 }
 
 .phone-viewport.oled-blackout .buffer-card-frame {
@@ -1788,6 +1973,103 @@ select {
 
 .phone-viewport.oled-blackout .buffer-time-label {
   color: #93c5fd;
+}
+
+.buffer-flip-corner-dot {
+  position: absolute;
+  right: 20px;
+  bottom: 18px;
+  font-size: 0.85rem;
+  color: rgba(47, 111, 143, 0.45);
+}
+
+.buffer-back-moon {
+  font-size: 2.2rem;
+}
+
+.buffer-back-heading {
+  font-size: 1.22rem;
+  font-weight: 900;
+  color: #243b4a;
+}
+
+.phone-viewport.oled-blackout .buffer-back-heading {
+  color: #e2e8f0;
+}
+
+.buffer-back-desc {
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.65;
+  color: #475569;
+}
+
+.phone-viewport.oled-blackout .buffer-back-desc {
+  color: #94a3b8;
+}
+
+/* Dedicated Colleague Zero-Touch Guest Page (?guest=1) */
+.guest-card {
+  width: 100%;
+  max-width: 390px;
+  background: #fdfaf3;
+  border: 1.5px solid #d9d0c1;
+  border-radius: 24px;
+  padding: 22px 20px;
+  box-shadow: 0 18px 40px rgba(68, 56, 44, 0.12);
+  color: #2b2623;
+}
+
+.guest-brand {
+  font-size: 0.74rem;
+  font-weight: 800;
+  color: #78716c;
+  margin-bottom: 10px;
+}
+
+.guest-state-badge {
+  display: inline-block;
+  padding: 6px 13px;
+  border-radius: 999px;
+  font-size: 0.92rem;
+  font-weight: 900;
+  margin-bottom: 10px;
+  background: rgba(94, 130, 109, 0.16);
+  color: #2f4f3e;
+}
+
+.guest-state-badge.state-focus {
+  background: rgba(245, 158, 11, 0.2);
+  color: #9a3412;
+}
+
+.guest-state-badge.state-recharge {
+  background: rgba(96, 165, 250, 0.22);
+  color: #1e3a5f;
+}
+
+.guest-state-desc {
+  font-size: 0.82rem;
+  line-height: 1.55;
+  color: #57534e;
+  margin: 0 0 14px;
+}
+
+.guest-quick-group {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.guest-sent-feedback {
+  margin-top: 12px;
+  padding: 9px 12px;
+  border-radius: 12px;
+  background: #eef6f0;
+  border: 1px solid rgba(94, 130, 109, 0.4);
+  color: #1f3d2c;
+  font-size: 0.76rem;
+  font-weight: 800;
 }
 
 @media print {
